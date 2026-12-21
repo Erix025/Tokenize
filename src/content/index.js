@@ -14,6 +14,7 @@ export { SHOP_ITEMS } from './shop.js';
 export { LEGACY_FACILITY_MIGRATION } from './legacy.js';
 export { DISCOVERY_NOTES, DISCOVERY_EVENTS } from './discoveries.js';
 export { MODELS, CONTRACTS } from './models.js';
+export { ERA_TRANSITIONS } from './transitions.js';
 
 import { ECONOMY, SPEED_OPTIONS, FACTOR_INFO } from './economy.js';
 import { STAGES, SUB_STAGES } from './stages.js';
@@ -23,6 +24,7 @@ import { SHOP_ITEMS } from './shop.js';
 import { LEGACY_FACILITY_MIGRATION } from './legacy.js';
 import { DISCOVERY_NOTES, DISCOVERY_EVENTS } from './discoveries.js';
 import { MODELS, CONTRACTS } from './models.js';
+import { ERA_TRANSITIONS } from './transitions.js';
 
 export const DEFAULT_CONFIG = Object.freeze({
   economy: ECONOMY,
@@ -38,6 +40,7 @@ export const DEFAULT_CONFIG = Object.freeze({
   discoveryEvents: DISCOVERY_EVENTS,
   models: MODELS,
   contracts: CONTRACTS,
+  eraTransitions: ERA_TRANSITIONS,
   saveVersion: SAVE_VERSION,
   saveKey: SAVE_KEY,
 });
@@ -83,5 +86,6 @@ export function localizedConfig(lang = 'zh', base = DEFAULT_CONFIG) {
     discoveryNotes: overlayList(base.discoveryNotes || [], EN_CONTENT.discoveryNotes, (entry) => entry.id),
     models: overlayList(base.models || [], EN_CONTENT.models, (entry) => entry.id),
     contracts: overlayList(base.contracts || [], EN_CONTENT.contracts, (entry) => entry.id),
+    eraTransitions: overlayList(base.eraTransitions || [], EN_CONTENT.eraTransitions, (entry) => entry.id),
   };
 }

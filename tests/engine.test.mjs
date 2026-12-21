@@ -47,6 +47,9 @@ import {
   getCurrentModel,
   computeEffectiveTps,
   evaluateContracts,
+  evaluateTransitions,
+  techEra,
+  isMechanicalShopUnlocked,
 } from '../src/js/engine.js';
 
 function started(overrides = {}) {
@@ -340,12 +343,17 @@ test('社会组织层级：受主线科技里程碑与现金约束，升级后�
   assert.equal(state.purchasedCounts.calculator, 1);
   assert.equal(getShopCost(state, 'calculator'), 22 * 1.28);
 
-  // 最高层级是人工计算工坊（层级 5）
+  // 第零阶段最高层级是人工计算工坊（层级 5），机械启蒙后开启层级 6 机械作坊
+  const stage0Tier = SOCIAL_TIERS.find((tier) => tier.tier === 5);
+  assert.equal(stage0Tier.name, '人工计算工坊');
+  assert.equal(stage0Tier.tierCapacity, 40);
   const lastTier = SOCIAL_TIERS[SOCIAL_TIERS.length - 1];
-  assert.equal(lastTier.tier, 5);
-  assert.equal(lastTier.name, '人工计算工坊');
-  assert.equal(lastTier.tierCapacity, 40);
-  assert.equal(SOCIAL_TIERS.length, 5);
+  assert.equal(SOCIAL_TIERS.length, 6);
+  assert.equal(lastTier.tier, 6);
+  assert.equal(lastTier.id, '1A');
+  assert.equal(lastTier.name, '机械作坊');
+  assert.equal(lastTier.tierCapacity, 48);
+  assert.deepEqual(lastTier.milestoneTechs, ['hand-cranked-adder']);
 });
 
 test('商店购买：扣正确现金，资源不足时状态不变，只影响指定因子', () => {
@@ -548,9 +556,9 @@ test('科技：长主线 + 支线，前置、Token 扣除、不重复研究与 S
   const sideMultiplier = findTech(DEFAULT_CONFIG, 'grouped-counting').effect.pMultiplier;
   assert.ok(Math.abs(computeFactors(side).P - pBeforeSide * sideMultiplier) < 1e-9);
 
-  // 主线必须逐个解锁：终点前置不齐不能研究
+  // 主线必须逐个解锁：第零阶段终点前置不齐不能研究
   const almost = started({ tokens: 100000000 });
-  const mainline = TECHNOLOGIES.filter((tech) => tech.kind === 'main' && !tech.initial);
+  const mainline = TECHNOLOGIES.filter((tech) => tech.kind === 'main' && !tech.initial && tech.stage.startsWith('0'));
   const finalTech = mainline[mainline.length - 1];
   assert.equal(finalTech.id, 'model-inference');
   researchMainline(almost, mainline.slice(0, -1).map((tech) => tech.id));
@@ -579,16 +587,18 @@ test('科技：长主线 + 支线，前置、Token 扣除、不重复研究与 S
   assert.equal(finalRes.stageCompleted, false);
   assert.ok(Math.abs(almost.tokens - (tokensBefore - finalTech.cost)) < 1e-6);
   assert.equal(almost.stage, 0);
-  assert.equal(almost.researchedIds.length, TECHNOLOGIES.filter((t) => t.kind === 'main').length);
+  assert.equal(
+    almost.researchedIds.filter((id) => id !== 'finger-counting').length,
+    TECHNOLOGIES.filter((t) => t.kind === 'main' && t.stage.startsWith('0') && !t.initial).length,
+  );
 
   // 支线不是毕业必需：此时仍有支线没研究
   assert.ok(TECHNOLOGIES.some((tech) => tech.kind === 'side' && !almost.researchedIds.includes(tech.id)));
 
-  // 主线 P = 主线乘数之积
-  const expectedP = TECHNOLOGIES.filter((tech) => tech.kind === 'main').reduce(
-    (acc, tech) => acc * (tech.effect?.pMultiplier ?? 1),
-    1,
-  );
+  // 主线 P = 已研究主线乘数之积
+  const expectedP = TECHNOLOGIES.filter(
+    (tech) => tech.kind === 'main' && tech.stage.startsWith('0'),
+  ).reduce((acc, tech) => acc * (tech.effect?.pMultiplier ?? 1), 1);
   assert.ok(Math.abs(computeFactors(almost).P - expectedP) < 1e-9);
 
   // 终点不能重复研究
@@ -1012,7 +1022,7 @@ test('存档：序列化往返、容错、非法值清洗与旧存档兼容', ()
   assert.equal(dirty.totalCash, 0);
   assert.equal(dirty.saleRatio, 1);
   assert.equal(dirty.speed, 1);
-  assert.equal(dirty.socialTier, 5);
+  assert.equal(dirty.socialTier, 6);
   assert.deepEqual(dirty.researchedIds, ['finger-counting', 'tally-knots']);
   assert.equal(dirty.purchasedCounts.helper, 2);
   assert.equal(dirty.purchasedCounts['labor-spot'], 2);
@@ -1102,11 +1112,18 @@ test('配置驱动：科技、商品、社会层级数据完整；新增条目�
 
   // 主线是一条从 0A 到 0E 的链，每个主线节点都能从上一个主线节点解锁
   const mainline = TECHNOLOGIES.filter((tech) => tech.kind === 'main');
+  const stage0Mainline = mainline.filter((tech) => tech.stage.startsWith('0'));
+  const stage1Mainline = mainline.filter((tech) => tech.stage.startsWith('1'));
   assert.equal(mainline[0].id, 'finger-counting');
-  assert.equal(mainline[mainline.length - 1].id, 'model-inference');
+  assert.equal(stage0Mainline[stage0Mainline.length - 1].id, 'model-inference');
+  assert.equal(mainline[mainline.length - 1].id, 'hand-cranked-adder');
+  assert.ok(stage1Mainline.length >= 5 && stage1Mainline.length <= 10, '1A 应有约 5–10 步机械基础科技');
   for (let i = 1; i < mainline.length; i += 1) {
+    if (mainline[i].stage[0] !== mainline[i - 1].stage[0]) continue;
     assert.ok(mainline[i].prerequisites.includes(mainline[i - 1].id), `${mainline[i].id} 应紧接上一条主线`);
   }
+  // 机械启蒙由时代突破开启，而不是要求点满第零阶段科技树
+  assert.equal(stage1Mainline[0].prerequisites.includes('model-inference'), false);
   const stageOrder = SUB_STAGES.map((s) => s.id);
   let lastStageIndex = -1;
   for (const tech of mainline) {
@@ -1114,6 +1131,8 @@ test('配置驱动：科技、商品、社会层级数据完整；新增条目�
     assert.ok(idx >= lastStageIndex, '主线子阶段应按顺序推进');
     lastStageIndex = idx;
   }
+  // 第零阶段完成不等于自动进入第一阶段
+  assert.ok(stageOrder.indexOf('1A') > stageOrder.indexOf('0E'));
 
   // 支线都有前置，且前置是主线节点（不自成死链）
   const sideTechs = TECHNOLOGIES.filter((tech) => tech.kind === 'side');
@@ -1471,7 +1490,7 @@ test('事件与札记：旧存档默认字段、非法 id 清洗，读档后能�
   assert.equal(isKeyNotebookComplete(resumed, DEFAULT_CONFIG, 0), true);
 });
 
-test('阶段 0 关键札记可达：不点满科技树也能收齐，科技树点满不自动换代', () => {
+test('阶段 0 关键札记可达并触发时代突破，科技树点满不是突破条件', () => {
   const state = started({ tokens: 1e12, cash: 1e12 });
   assert.equal(state.stage, 0);
   // 按正常进度推进到 0E 开端（矩阵乘法），期间升级到层级 2 拿到杠杆札记
@@ -1488,16 +1507,18 @@ test('阶段 0 关键札记可达：不点满科技树也能收齐，科技树�
   assert.ok(state.discoveredNoteIds.includes('note-transmission'));
   assert.ok(state.discoveredNoteIds.includes('note-hand-at-limit'));
   assert.equal(isKeyNotebookComplete(state, DEFAULT_CONFIG, 0), true);
-  // 此时科技树和终局科技都还没完成，关键札记已经可以集齐
+  // 此时第零阶段科技树尚未点满，关键札记已齐并触发时代突破
   assert.equal(state.researchedIds.includes('model-inference'), false);
-  assert.equal(state.stage, 0);
+  assert.equal(state.stage, 1);
+  assert.deepEqual(state.triggeredTransitionIds, ['transition-0-1']);
 
-  // 继续把科技树点满：仍然不会自动推进时代
+  // 继续把第零阶段科技树点满：时代停留在第一阶段，不会被重复推进
   for (const id of mainline) {
     if (!state.researchedIds.includes(id)) researchTech(state, id);
   }
   assert.equal(state.researchedIds.includes('model-inference'), true);
-  assert.equal(state.stage, 0);
+  assert.equal(state.stage, 1);
+  assert.equal(state.triggeredTransitionIds.length, 1);
 
   // 所有事件的札记 id 和触发目标都存在于配置里
   const noteIds = new Set(DEFAULT_CONFIG.discoveryNotes.map((note) => note.id));
@@ -1615,4 +1636,147 @@ test('外星合同：未达阈值不触发，达到阈值只触发一次并交�
   const belowMigrated = sanitizeState(oldSave, belowCfg);
   assert.equal(belowMigrated.activeModelId, 'model-trial');
   assert.deepEqual(belowMigrated.triggeredContractIds, []);
+});
+
+
+test('时代跃迁：关键札记触发 0 → 1，1A 科技与机械商店按顺序解锁', () => {
+  const cfg = DEFAULT_CONFIG;
+  const state = started({ tokens: 1e12, cash: 1e12 });
+  const lever = findTech(cfg, 'lever-mechanics');
+  assert.equal(techEra(lever), 1);
+  assert.equal(state.stage, 0);
+  assert.equal(getTechStatus(state, lever).eraLocked, true);
+  const lockedRes = researchTech(state, 'lever-mechanics', cfg);
+  assert.equal(lockedRes.ok, false);
+  assert.equal(lockedRes.eraLocked, true);
+  assert.equal(isMechanicalShopUnlocked(state, cfg), false);
+
+  // 第零阶段推进到关键札记集齐（到矩阵乘法 + 层级 2）
+  const stage0Main = TECHNOLOGIES.filter((t) => t.kind === 'main' && t.stage.startsWith('0') && t.id !== 'finger-counting');
+  const upToPlace = stage0Main.slice(0, stage0Main.findIndex((t) => t.id === 'place-value') + 1);
+  for (const tech of upToPlace) assert.equal(researchTech(state, tech.id, cfg).ok, true, tech.id);
+  const workersBefore = state.workers;
+  assert.equal(upgradeSocialTier(state, cfg).ok, true);
+  let lastResult = null;
+  for (const tech of stage0Main) {
+    if (state.researchedIds.includes(tech.id)) continue;
+    lastResult = researchTech(state, tech.id, cfg);
+    assert.equal(lastResult.ok, true, tech.id);
+    if (state.discoveredNoteIds.includes('note-hand-at-limit')) break;
+  }
+  assert.ok(lastResult.newTransitions.some(({ id }) => id === 'transition-0-1'));
+  assert.equal(state.stage, 1);
+  assert.deepEqual(state.triggeredTransitionIds, ['transition-0-1']);
+  assert.equal(state.workers, workersBefore, '时代突破不应改变现有人口');
+  assert.equal(state.researchedIds.includes('model-inference'), false, '不要求点满第零阶段科技树');
+  assert.equal(evaluateTransitions(state, cfg).transitions.length, 0, '跃迁只触发一次');
+
+  // 先把层级升到第零阶段终点 5，机械作坊（6）仍被手摇加法器里程碑拦住
+  while (state.socialTier < 5) assert.equal(upgradeSocialTier(state, cfg).ok, true);
+  const beforeAdder = getTierUpgradeInfo(state, cfg);
+  assert.equal(beforeAdder.nextTier.tier, 6);
+  assert.equal(beforeAdder.techMet, false);
+  assert.deepEqual(beforeAdder.missingTechs, ['hand-cranked-adder']);
+  assert.equal(isMechanicalShopUnlocked(state, cfg), false);
+
+  // 1A 科技现在解锁并可沿前置链研究到第一台手摇加法器
+  assert.equal(getTechStatus(state, lever).eraLocked, false);
+  assert.equal(getTechStatus(state, lever).available, true);
+  const stage1Main = TECHNOLOGIES.filter((t) => t.kind === 'main' && t.stage === '1A');
+  for (const tech of stage1Main) {
+    const res = researchTech(state, tech.id, cfg);
+    assert.equal(res.ok, true, tech.id);
+  }
+  assert.equal(state.researchedIds.includes('hand-cranked-adder'), true);
+  assert.equal(isMechanicalShopUnlocked(state, cfg), true);
+  assert.equal(evaluateTransitions(state, cfg).transitions.length, 0);
+
+  // 第一台手摇加法器完成后才满足机械作坊升级里程碑并开放机械商品
+  const info = getTierUpgradeInfo(state, cfg);
+  assert.equal(info.techMet, true);
+  assert.equal(info.nextTier.tier, 6);
+  assert.equal(upgradeSocialTier(state, cfg).ok, true);
+  assert.equal(state.socialTier, 6);
+  const preview = previewShopPurchase(state, 'crank-operator', cfg);
+  assert.equal(preview.unlock, true);
+  assert.equal(preview.current, true);
+});
+
+test('时代跃迁：合同先到与札记先齐都不死锁，读档和旧档不重复奖励也不丢人口', () => {
+  const cfg = DEFAULT_CONFIG;
+  const collectKeyNotes = (state) => {
+    const stage0Main = TECHNOLOGIES.filter((t) => t.kind === 'main' && t.stage.startsWith('0') && t.id !== 'finger-counting');
+    const upToPlace = stage0Main.slice(0, stage0Main.findIndex((t) => t.id === 'place-value') + 1);
+    for (const tech of upToPlace) researchTech(state, tech.id, cfg);
+    upgradeSocialTier(state, cfg);
+    for (const tech of stage0Main) {
+      if (state.researchedIds.includes(tech.id)) continue;
+      researchTech(state, tech.id, cfg);
+      if (isKeyNotebookComplete(state, cfg, 0)) break;
+    }
+  };
+
+  // 合同先到：先触发试运行合同拿到 0.6B，再收齐关键札记完成跃迁
+  const contractFirst = createInitialState(cfg);
+  contractFirst.tokens = 1e12;
+  contractFirst.cash = 1e12;
+  contractFirst.baseProductivity = 2000;
+  const claimed = claimFirstHands(contractFirst, cfg);
+  assert.equal(claimed.ok, true);
+  assert.deepEqual(claimed.newContracts.map((c) => c.id), ['contract-trial']);
+  assert.equal(contractFirst.activeModelId, 'model-0.6b');
+  assert.equal(contractFirst.stage, 0);
+  collectKeyNotes(contractFirst);
+  assert.equal(contractFirst.stage, 1);
+  assert.ok(contractFirst.triggeredContractIds.includes('contract-trial'));
+  assert.deepEqual(contractFirst.triggeredTransitionIds, ['transition-0-1']);
+  assert.equal(contractFirst.triggeredContractIds.length, 1, '合同不能重复发放');
+
+  // 札记先齐：先跃迁到第一阶段，之后仍可独立触发合同
+  const notesFirst = started({ tokens: 1e12, cash: 1e12 });
+  const workersBefore = notesFirst.workers;
+  collectKeyNotes(notesFirst);
+  assert.equal(notesFirst.stage, 1);
+  assert.deepEqual(notesFirst.triggeredContractIds, []);
+  assert.equal(notesFirst.activeModelId, 'model-trial');
+  notesFirst.baseProductivity = 2000;
+  const delayed = evaluateContracts(notesFirst, cfg);
+  assert.deepEqual(delayed.contracts.map((c) => c.id), ['contract-trial']);
+  assert.equal(notesFirst.activeModelId, 'model-0.6b');
+  assert.equal(notesFirst.workers, workersBefore);
+
+  // 读档后不重复触发、不丢失人口与模型
+  const restored = deserializeState(serializeState(notesFirst, 500, cfg), cfg);
+  assert.equal(restored.stage, 1);
+  assert.doesNotThrow(() => {
+    assert.deepEqual(restored.triggeredTransitionIds, ['transition-0-1']);
+    assert.deepEqual(restored.triggeredContractIds, ['contract-trial']);
+    assert.equal(restored.activeModelId, 'model-0.6b');
+    assert.equal(restored.workers, workersBefore);
+    assert.equal(evaluateTransitions(restored, cfg).transitions.length, 0);
+    assert.equal(evaluateContracts(restored, cfg).contracts.length, 0);
+  });
+
+  // 旧存档：有关键札记但没有跃迁字段，读档补触发一次且保留人口
+  const oldSave = {
+    firstHandsClaimed: true,
+    cash: 0,
+    tokens: 0,
+    researchedIds: TECHNOLOGIES.filter((t) => t.kind === 'main' && t.stage.startsWith('0')).map((t) => t.id),
+    purchasedCounts: { helper: 2, 'labor-spot': 1, calculator: 3, 'long-table': 1 },
+    socialTier: 2,
+    discoveredNoteIds: DEFAULT_CONFIG.discoveryNotes.filter((n) => n.key).map((n) => n.id),
+    triggeredEventIds: [],
+    saleRatio: 0.5,
+    speed: 1,
+  };
+  const migrated = sanitizeState(oldSave, cfg);
+  assert.equal(migrated.stage, 1);
+  assert.deepEqual(migrated.triggeredTransitionIds, ['transition-0-1']);
+  assert.equal(migrated.workers, 4, '旧档人口与工位保持不变');
+
+  // 已经是第一阶段的旧档只补记标记，不重复弹突破
+  const alreadyStage1 = sanitizeState({ ...oldSave, stage: 1 }, cfg);
+  assert.equal(alreadyStage1.stage, 1);
+  assert.deepEqual(alreadyStage1.triggeredTransitionIds, ['transition-0-1']);
 });

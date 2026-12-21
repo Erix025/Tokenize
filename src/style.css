@@ -5375,3 +5375,9 @@ body.fixed-shell .app {
   font-size: 0.78rem;
   color: var(--brown-ink, #7a4a1f);
 }
+
+
+.transition-card {
+  border-left-color: #c58a2a;
+  background: #f9eeb5;
+}

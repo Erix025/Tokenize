@@ -62,4 +62,16 @@ export const SOCIAL_TIERS = [
     story: '多班组在同一间大工坊里协同，任务拆成小份，沿着流水线一站站往前传。人力计算走到了它的巅峰，也第一次摸到了自己的上限。',
     items: ['skilled-calc', 'multi-team-workshop', 'workshop-expand', 'skilled-apprentice', 'factory-management', 'factory-support'],
   },
+  {
+    tier: 6,
+    id: '1A',
+    name: '机械作坊',
+    blurb: '第一台手摇加法器落地，作坊开始把人手换成摇柄与齿轮。',
+    milestoneTechs: ['hand-cranked-adder'],
+    upgradeCost: 250000000,
+    tierCapacity: 48,
+    scene: 'workshop',
+    story: '手摇加法器在工坊里转了起来。有人负责摇柄，有人给齿轮上油，有人教新来的操作员认刻度。旧的木桌还在，只是桌边多了一台会替人算数的机器。',
+    items: ['crank-operator', 'adder-bench', 'mechanical-training'],
+  },
 ];

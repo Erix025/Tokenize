@@ -63,6 +63,9 @@ export const MESSAGES_ZH = {
   'contract.title': '合同通知',
   'contract.ack': '收到',
   'contract.modelInfo': '当前模型：{name}（{params}）· 计算负担 ÷{burden} · 单价 {price} 现金/Token',
+  'era.kicker': '时代突破',
+  'era.title': '新的时代',
+  'era.ack': '继续',
 
   'bench.aria': '计算员工位',
   'bench.mark': '工',
@@ -81,7 +84,7 @@ export const MESSAGES_ZH = {
   'complete.stamp': '完成',
   'complete.title': '第零阶段 · 人工计算时代，完成！',
   'complete.body': '从掰手指到人工模型推理，从一个人到整间人工计算工坊。人力的产能，到这里碰到了瓶颈。',
-  'complete.next': '下一时代：待扩展。你可以继续攒 Token、扩招人手，草稿会保留。',
+  'complete.next': '第一阶段 · 机械计算时代已开启：研究所已扩建，可以开始机械启蒙研究；人工计算仍会继续产出 Token 和现金。',
 
   'panel.close': '收起 ✕',
   'research.mark': '研',
@@ -162,7 +165,7 @@ export const MESSAGES_ZH = {
         <section>
           <h3>教育利用率 E</h3>
           <p><code>E = 1 − 0.5 × 0.8^educationLevel</code>。买教育商品 +1 级；研究新科技会降级（普通 −1 级，0E 主线 −2 级，最低 0）；「进位规则」让支线研究不降教育，「重复结果复用」让之后的每次研究少降 1 级。</p>
-          <p>每个里程碑会让旧的教育方式失效：研究完「除法」口传教学失效，研究完「方程组」学徒制失效，研究完「矩阵乘法」算术教习失效。失效时教育等级清零，E 回到 0.50，需要升级社会组织改用新一层的教育方式。最高层的熟练学徒培养不过期。</p>
+          <p>每个里程碑会让旧的教育方式失效：研究完「除法」口传教学失效，研究完「方程组」学徒制失效，研究完「矩阵乘法」算术教习失效。失效时教育等级清零，E 回到 0.50，需要升级社会组织改用新一层的教育方式。进入机械作坊后，熟练学徒培养由机械操作培训接替。</p>
         </section>
         <section>
           <h3>商店与设施</h3>
@@ -360,6 +363,7 @@ export const MESSAGES_ZH = {
   'error.retired': '旧层级商品已退场',
   'error.prereq': '前置科技未完成',
   'error.missingTechs': '主线里程碑未达成',
+  'error.eraLocked': '新的计算方式尚未开启，先串联当前时代的关键札记',
 
   'work.kickerNext': '下一步的工作内容 · 主线第 {step} 步',
   'work.kickerDone': '研究完成 · 工作内容变了 · 主线第 {step} 步',
