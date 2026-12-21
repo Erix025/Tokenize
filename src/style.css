@@ -5381,3 +5381,102 @@ body.fixed-shell .app {
   border-left-color: #c58a2a;
   background: #f9eeb5;
 }
+
+
+/* ---------- 可折叠公式树 ---------- */
+.formula-tree-bar {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 4px;
+}
+
+.formula-tree {
+  margin-top: 6px;
+  padding: 8px 10px;
+  background: rgba(251, 246, 234, 0.78);
+  border: 1.5px dashed rgba(47, 42, 34, 0.28);
+  border-radius: 10px;
+  font-size: 0.8rem;
+}
+
+.ft-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 3px 0;
+}
+
+.ft-toggle {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  font-size: 0.78rem;
+  line-height: 1;
+  color: var(--ink, #2f2a22);
+  background: #f6efdd;
+  border: 1.4px solid rgba(47, 42, 34, 0.4);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.ft-toggle:hover,
+.ft-toggle:focus-visible {
+  background: #ffd64f;
+}
+
+.ft-spacer {
+  flex: none;
+  width: 22px;
+}
+
+.ft-label {
+  font-weight: 600;
+}
+
+.ft-op {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--brown-ink, #7a4a1f);
+  background: rgba(255, 214, 79, 0.35);
+  padding: 0 5px;
+  border-radius: 999px;
+}
+
+.ft-value {
+  margin-left: auto;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ft-detail {
+  color: var(--muted, #7d715c);
+  font-size: 0.74rem;
+}
+
+.ft-hint {
+  margin: 0 0 2px 28px;
+  font-size: 0.74rem;
+  color: var(--ink-soft, #5b5243);
+}
+
+.ft-children {
+  margin-left: 10px;
+  padding-left: 12px;
+  border-left: 1.5px dashed rgba(47, 42, 34, 0.25);
+}
+
+.ft-node.is-bottleneck > .ft-row .ft-label {
+  color: #8a3b1e;
+}
+
+.ft-bottleneck-badge {
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 0 5px 1px;
+  color: #8a3b1e;
+  background: rgba(197, 138, 42, 0.22);
+  border-radius: 999px;
+}
