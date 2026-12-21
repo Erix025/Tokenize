@@ -246,7 +246,7 @@ export function tick(state, dtSeconds, cfg = DEFAULT_CONFIG) {
 
 export function claimFirstHands(state, cfg = DEFAULT_CONFIG) {
   if (state.firstHandsClaimed) {
-    return fail('第一双手已经领取过了，不能重复领取。');
+    return fail('第一双手已经领取过了，不能重复领取。', { code: 'already-claimed' });
   }
   state.firstHandsClaimed = true;
   syncDerived(state, cfg);
@@ -385,7 +385,7 @@ export function previewShopPurchase(state, itemId, cfg = DEFAULT_CONFIG) {
 
 export function buyShopItem(state, itemId, cfg = DEFAULT_CONFIG) {
   const preview = previewShopPurchase(state, itemId, cfg);
-  if (!preview) return fail('没有这个商品。');
+  if (!preview) return fail('没有这个商品。', { code: 'no-item' });
   const { item } = preview;
 
   if (!preview.unlock) {
@@ -504,7 +504,7 @@ export function getTierUpgradeInfo(state, cfg = DEFAULT_CONFIG) {
 export function upgradeSocialTier(state, cfg = DEFAULT_CONFIG) {
   const info = getTierUpgradeInfo(state, cfg);
   if (info.maxed) {
-    return fail('已经是第零阶段最高的社会组织形态：人工计算工坊。');
+    return fail('已经是第零阶段最高的社会组织形态：人工计算工坊。', { code: 'max-tier' });
   }
   const { nextTier } = info;
   if (!info.techMet) {
@@ -566,10 +566,10 @@ export function getTechStatus(state, tech, cfg = DEFAULT_CONFIG) {
 
 export function researchTech(state, techId, cfg = DEFAULT_CONFIG) {
   const tech = findTech(cfg, techId);
-  if (!tech) return fail('没有这个科技。');
+  if (!tech) return fail('没有这个科技。', { code: 'no-tech' });
 
   if (state.researchedIds.includes(techId)) {
-    return fail(`「${tech.name}」已经研究过了，不用重复研究。`);
+    return fail(`「${tech.name}」已经研究过了，不用重复研究。`, { code: 'already-researched' });
   }
 
   const missing = (tech.prerequisites || []).filter((id) => !state.researchedIds.includes(id));
@@ -627,6 +627,8 @@ export function researchTech(state, techId, cfg = DEFAULT_CONFIG) {
     before,
     after,
     eduDrop,
+    educationBefore,
+    educationAfter: state.educationLevel,
     educationExpired: expiredEducation.length > 0,
     expiredEducationIds: expiredEducation.map((item) => item.id),
     changedFactors: diffFactors(before, after),
@@ -665,7 +667,7 @@ export function diffFactors(before, after) {
 }
 
 export function setSaleRatio(state, ratio, cfg = DEFAULT_CONFIG) {
-  if (!Number.isFinite(ratio)) return fail('出售比例必须是 0% 到 100% 之间的数。');
+  if (!Number.isFinite(ratio)) return fail('出售比例必须是 0% 到 100% 之间的数。', { code: 'bad-ratio' });
   state.saleRatio = clamp(ratio, 0, 1);
   let message = `出售比例调整为 ${Math.round(state.saleRatio * 100)}%，只影响之后的产出。`;
   const { sellEfficiency, keepEfficiency } = computeSplitEfficiency(state.saleRatio, cfg);
@@ -679,7 +681,7 @@ export function setSaleRatio(state, ratio, cfg = DEFAULT_CONFIG) {
 
 export function setSpeed(state, speed, cfg = DEFAULT_CONFIG) {
   if (!cfg.speedOptions.includes(speed)) {
-    return fail(`倍速只能选 ${cfg.speedOptions.map((n) => `${n}×`).join('、')}。`);
+    return fail(`倍速只能选 ${cfg.speedOptions.map((n) => `${n}×`).join('、')}。`, { code: 'bad-speed' });
   }
   state.speed = speed;
   return ok(`时间流速切换为 ${speed}×，生产和收益一起加速。`);

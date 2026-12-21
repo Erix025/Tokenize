@@ -17,6 +17,7 @@
 - [ ] `npm test` 通过
 - [ ] `npm run simulate` 通过
 - [ ] 新科技 / 商品写进了 `src/content/`，如需新插画加在 `scratchpad.js`
+- [ ] 新增或修改的内容已在 `src/content/locales/en.js` 补齐英文（中英文双语是必需项）
 - [ ] 有对应的草稿纸示意图或等级文案
 - [ ] 帮助弹窗 / README 如有需要同步更新
 - [ ] 截图已附在下方

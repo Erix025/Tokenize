@@ -78,10 +78,12 @@ h1 {
   flex-wrap: wrap;
 }
 
-.head-links a {
+.head-links a,
+.head-links button {
   display: inline-flex;
   align-items: center;
   padding: 6px 12px;
+  font-family: inherit;
   font-size: 0.85rem;
   font-weight: 600;
   color: var(--ink);
@@ -89,9 +91,11 @@ h1 {
   background: var(--card);
   border: 1.6px solid var(--ink);
   border-radius: 10px;
+  cursor: pointer;
 }
 
-.head-links a:hover { background: var(--highlight); }
+.head-links a:hover,
+.head-links button:hover { background: var(--highlight); }
 
 .head-links a.primary { background: #f9eeb5; }
 

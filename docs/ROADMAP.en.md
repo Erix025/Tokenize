@@ -11,6 +11,7 @@
 - GitHub Pages deployment workflow, community storyline page and fork gallery
 - Typed issue/PR templates, contributing guide, and `npm run simulate`
 - UI: mainline work-content popups, tier-upgrade illustrated story popups, sorted shop, clickable journey history, help modal
+- Bilingual Chinese/English: all Stage 0 content, UI, Help modal and community page can switch languages (top-bar button, `?lang=en`, or browser language)
 
 ## Mainline principles
 
@@ -19,6 +20,7 @@
 3. **Testable balance**: add tests for rule changes and check pacing with `npm run simulate`
 4. **Save compatibility**: keep existing IDs and fields meaningful; migrate on load when needed
 5. **Fun before complexity**: every new system needs a one-line explanation and clear feedback
+6. **Bilingual by default**: every new or edited user-facing content string and UI label must ship in both Chinese and English; `npm test` enforces it
 
 ## Near-term plan
 
@@ -39,7 +41,7 @@
 - [ ] Side-track and mainline interactions that respond to tier or facilities
 - [ ] More meaningful endgame choices instead of buying everything
 - [ ] Local achievements / statistics panel (no accounts)
-- [ ] English UI and localization support
+- [x] Chinese/English bilingual UI, Stage 0 content and help copy
 
 ## Next eras (draft — still open to change)
 

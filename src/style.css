@@ -803,7 +803,7 @@ body.tokenize {
 .tech-top {
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
+  align-items: flex-start;
   gap: 8px;
 }
 
@@ -1112,6 +1112,13 @@ body.tokenize {
   z-index: 95;
   background: rgba(42, 34, 20, 0.52);
   backdrop-filter: blur(2px);
+}
+
+.claim-lang {
+  position: absolute;
+  top: 18px;
+  right: 20px;
+  z-index: 1;
 }
 
 .claim-note {
@@ -2594,6 +2601,7 @@ body.tokenize {
   align-items: flex-start;
   gap: 2px;
   min-width: 0;
+  flex: 1 1 auto;
 }
 
 .tech-step {
@@ -2605,7 +2613,7 @@ body.tokenize {
   border: 1.3px solid rgba(47, 93, 138, 0.32);
   border-radius: 999px;
   padding: 0 6px 1px;
-  white-space: nowrap;
+  max-width: 100%;
 }
 
 .tech-step-side {

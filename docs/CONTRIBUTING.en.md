@@ -11,7 +11,7 @@ Node.js 22 is required:
 ```sh
 npm run build     # src/ → dist/
 npm run serve     # http://127.0.0.1:4173/
-npm test          # 23 unit tests
+npm test          # 31 unit tests
 npm run simulate  # five automated playthroughs + fuzz test
 ```
 
@@ -57,6 +57,14 @@ For example:
 
 The default template is `.github/pull_request_template.md`.
 
+## Bilingual Chinese/English requirement
+
+Since the Stage 0 bilingual release, **every new or edited piece of project content must ship in both Chinese and English**: game content (stages, tiers, tech, items, facility levels, scratchpad text), UI copy, the Help modal and the community page. `npm test` fails on missing translations, key mismatches or Chinese left in English.
+
+- Content data: Chinese lives in `src/content/`; English lives in `src/content/locales/en.js`, keyed by the same entry `id` (`tier` for social tiers)
+- UI copy: paired in `src/i18n/messages.zh.js` and `src/i18n/messages.en.js` with identical keys and placeholders
+- Community listing entries: `name`, `description` and `tags` are best written as `{ "zh": "…", "en": "…" }` objects; the official mainline entry must provide both
+
 ## Build your own storyline (fork)
 
 For fields and minimal examples, see the shorter [Extending Guide](./EXTENDING.en.md).
@@ -73,7 +81,8 @@ The mainline keeps one coherent official story; parallel eras, alternate worlds,
 Mainline principles:
 
 - New entries must be data-driven (`src/content/` / `src/js/scratchpad.js`), not hard-coded in the UI
-- Add tests for new rules or balance changes, and update affected help copy
+- Every new user-facing content string and UI label must ship in both Chinese and English (see “Bilingual Chinese/English requirement” above)
+- Add tests for new rules or balance changes, and update affected help copy in both languages
 - Keep old saves readable: do not casually change IDs or save field meanings; add migration in `sanitizeState` when needed
 
 ## Fork gallery: get your fork listed
@@ -90,13 +99,13 @@ Entry fields:
 
 | Field | Required | Notes |
 | --- | --- | --- |
-| `name` | yes | Storyline name |
+| `name` | yes | Storyline name; `{ "zh": "…", "en": "…" }` is recommended, a plain string also works |
 | `author` | yes | GitHub username |
 | `repo` | yes | Repository URL, e.g. `https://github.com/you/tokenize-xxx` |
 | `demo` | recommended | Playable URL (usually GitHub Pages); use `""` if none |
-| `description` | yes | One or two sentences about the story and gameplay |
-| `tags` | no | Array of strings |
-| `language` | no | Primary language, e.g. `zh` or `en` |
+| `description` | yes | One or two sentences about the story and gameplay; `{ "zh": "…", "en": "…" }` is recommended |
+| `tags` | no | Array of strings; each item may also be a bilingual object |
+| `language` | no | Primary language, e.g. `zh` or `en`; use `zh / en` for bilingual storylines |
 | `stars` | no | Initial star count; the page refreshes it from the GitHub API |
 | `official` | no | Only for the official mainline; leave out for community forks |
 
@@ -113,6 +122,7 @@ Stars are only used for sorting on the community page and do not affect listing.
 
 ## Development conventions
 
+- **Bilingual Chinese/English (required)**: every user-facing content string and UI label must exist in both Chinese and English. Chinese content lives in `src/content/`; English lives in `src/content/locales/en.js` (keyed by entry `id`, `tier` for social tiers). UI copy is paired in `src/i18n/messages.zh.js` and `src/i18n/messages.en.js` with identical keys and `{placeholders}`. New content entries, copy edits, the Help modal and the community page must update both languages together; `npm test` catches missing translations, key mismatches and Chinese left in English
 - **Zero dependencies**: do not add npm packages, build tools or external CDN assets; everything uses relative paths so it works on GitHub Pages and a plain static server
 - **Local-first**: the main branch does not include cloud sync, accounts or a backend; add those in your own fork
 - **Config-driven**: new tech, items, tiers, stories and values live in `src/content/`; illustration templates live in `src/js/scratchpad.js`
@@ -120,13 +130,13 @@ Stars are only used for sorting on the community page and do not affect listing.
 - **Save compatibility**: keep existing draft saves readable and add migration when necessary
 - **Tests**: `npm test` covers engine rules, config invariants, saves and migration; add tests for new rules
 - **Balance**: run `npm run simulate` before and after balance edits
-- **Copy**: keep UI copy concise; detailed explanations belong in the Help modal rather than long paragraphs on the page
+- **Copy**: keep UI copy concise in both Chinese and English with matching meaning; detailed explanations belong in the Help modal rather than long paragraphs on the page
 - **Commits**: keep each PR focused; do not commit `dist/`, `node_modules/` or temporary files
 
 ## Review process
 
 - Issues and PRs are usually reviewed within a week
-- Interaction PRs are checked on desktop and mobile; gameplay PRs are checked against tests and simulations; content PRs are checked for narrative fit and save compatibility
+- Interaction PRs are checked on desktop and mobile; gameplay PRs are checked against tests and simulations; content PRs are checked for narrative fit, save compatibility and bilingual completeness
 - Fork gallery PRs only get a light review against the criteria above
 - For large changes or mainline story shifts, open a Content discussion issue first
 

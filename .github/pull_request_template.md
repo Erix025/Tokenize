@@ -12,6 +12,7 @@
 
 ## 验证
 
-- [ ] `npm test`
+- [ ] `npm test`（内容与界面文案改动需同时提供中英文）
+- [ ] 新增或修改的用户可见文案已补齐中英文
 - [ ] `npm run simulate`（涉及数值或规则时）
 - [ ] `npm run build && npm run serve` 本地检查过

@@ -23,8 +23,8 @@ export function createSaveEntry({ id, name, state, now = 0, createdAt }) {
   };
 }
 
-export function createEmptyLibrary(cfg = DEFAULT_CONFIG, now = 0) {
-  const first = createSaveEntry({ id: 'd1', name: '草稿 1', state: createInitialState(cfg), now });
+export function createEmptyLibrary(cfg = DEFAULT_CONFIG, now = 0, defaultName) {
+  const first = createSaveEntry({ id: 'd1', name: defaultName || '草稿 1', state: createInitialState(cfg), now });
   return { version: LIBRARY_VERSION, activeId: first.id, nextSeq: 2, saves: [first] };
 }
 
@@ -33,7 +33,8 @@ export function serializeLibrary(library) {
 }
 
 // 容错读取草稿本；结构不可用时返回 null。
-export function sanitizeLibrary(raw, cfg = DEFAULT_CONFIG, now = 0) {
+// nameFor 可选：按序号生成默认草稿名（给英文界面用），不传时保持中文默认名。
+export function sanitizeLibrary(raw, cfg = DEFAULT_CONFIG, now = 0, nameFor = null) {
   let parsed = raw;
   if (typeof raw === 'string') {
     try {
@@ -60,8 +61,10 @@ export function sanitizeLibrary(raw, cfg = DEFAULT_CONFIG, now = 0) {
   for (const item of parsed.saves) {
     if (!item || typeof item !== 'object') continue;
 
-    const nameMatch = typeof item.name === 'string' ? /^草稿\s*(\d+)$/.exec(item.name.trim()) : null;
+    const nameMatch = typeof item.name === 'string' ? /^(?:草稿|Draft)\s*(\d+)$/.exec(item.name.trim()) : null;
     if (nameMatch) maxSeq = Math.max(maxSeq, Number(nameMatch[1]));
+    // 默认草稿名（草稿 N / Draft N）跟随当前语言，自定义名称保持不变
+    const localizedDefaultName = nameMatch && nameFor ? nameFor(Number(nameMatch[1])) : null;
 
     let id = typeof item.id === 'string' && /^[A-Za-z0-9_-]{1,32}$/.test(item.id) ? item.id : null;
     if (id) {
@@ -74,16 +77,17 @@ export function sanitizeLibrary(raw, cfg = DEFAULT_CONFIG, now = 0) {
     const createdAt = Number.isFinite(item.createdAt) ? item.createdAt : now;
     const updatedAt = Number.isFinite(item.updatedAt) ? item.updatedAt : createdAt;
 
+    const fallbackName = nameFor ? nameFor(saves.length + 1) : `草稿 ${saves.length + 1}`;
     saves.push({
       id,
-      name: cleanName(item.name, `草稿 ${saves.length + 1}`),
+      name: cleanName(localizedDefaultName || item.name, fallbackName),
       createdAt,
       updatedAt,
       state: sanitizeState(item.state, cfg),
     });
   }
 
-  if (saves.length === 0) return createEmptyLibrary(cfg, now);
+  if (saves.length === 0) return createEmptyLibrary(cfg, now, nameFor ? nameFor(1) : undefined);
 
   const fallbackSeq = saves.length + 1;
   const declaredSeq = Number.isInteger(parsed.nextSeq) && parsed.nextSeq > 0 ? parsed.nextSeq : 1;
@@ -94,11 +98,11 @@ export function sanitizeLibrary(raw, cfg = DEFAULT_CONFIG, now = 0) {
 }
 
 // 把旧版单存档（gc:tokenize:save）迁移成只有一页的草稿本。
-export function libraryFromLegacy(rawLegacy, cfg = DEFAULT_CONFIG, now = 0) {
+export function libraryFromLegacy(rawLegacy, cfg = DEFAULT_CONFIG, now = 0, defaultName) {
   if (rawLegacy === null || rawLegacy === undefined) return null;
   const legacyState = deserializeState(rawLegacy, cfg);
   if (!legacyState) return null;
-  const library = createEmptyLibrary(cfg, now);
+  const library = createEmptyLibrary(cfg, now, defaultName);
   library.saves[0].state = legacyState;
   return library;
 }
@@ -131,13 +135,14 @@ export function addSave(library, cfg = DEFAULT_CONFIG, now = 0, name) {
 }
 
 // 删除一份草稿；如果删光最后一份，就自动补一份新的空草稿。
-export function removeSave(library, id, cfg = DEFAULT_CONFIG, now = 0) {
+export function removeSave(library, id, cfg = DEFAULT_CONFIG, now = 0, nameFor = null) {
   const index = library.saves.findIndex((save) => save.id === id);
   if (index === -1) return { removed: false, replacement: null };
   const [removed] = library.saves.splice(index, 1);
   let replacement = null;
   if (library.saves.length === 0) {
-    replacement = createSaveEntry({ id: `d${library.nextSeq}`, name: `草稿 ${library.nextSeq}`, state: createInitialState(cfg), now });
+    const replacementName = nameFor ? nameFor(library.nextSeq) : `草稿 ${library.nextSeq}`;
+    replacement = createSaveEntry({ id: `d${library.nextSeq}`, name: replacementName, state: createInitialState(cfg), now });
     library.nextSeq += 1;
     library.saves.push(replacement);
   }

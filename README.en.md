@@ -58,6 +58,7 @@ do not add a backend or cloud sync, and do not git push.
 - Spend Tokens at the Research Institute to master new mathematical methods and change how your calculators work; spend cash in the shop to hire people, expand workspaces, teach and furnish the organization.
 - Education, organization and social tiers determine how much of each new method actually gets used. Every mainline breakthrough and social-tier upgrade brings new changes and story.
 - Progress is saved in your browser, and the notebook can keep multiple independent drafts. The Help button in the top-right has the full rules; the Journey view lets you revisit every step and the scratchpad used at the time.
+- The UI and all Stage 0 content are bilingual (Chinese/English): switch with the language button in the top bar, or open with `?lang=en`; the community page supports both too. All future project content is required to ship in both languages.
 
 ## How to contribute
 
@@ -67,7 +68,7 @@ Whether it is fixing a bug, tuning a number, or writing a whole new world, you a
 - **Interaction & UX**: layout, controls, onboarding, feedback and mobile polish
 - **Gameplay & balance**: new mechanics, side tracks, value curves, economy and pacing
 - **Stability**: reproduce bugs, fix edge cases, add regression tests and keep old saves compatible
-- **Story & content**: new eras, technologies, shop items, copy, illustrations and worldbuilding
+- **Story & content**: new eras, technologies, shop items, copy, illustrations and worldbuilding (new content must ship in both Chinese and English)
 - **Your own storyline**: fork the repository, write a complete storyline in `src/content/`, then apply to list it on the community page, where storylines are searchable and sorted by stars
 
 If you are not sure where to start, check the near-term plan in the [Roadmap](./docs/ROADMAP.en.md). Development conventions, issue/PR templates and listing criteria live in the [Contributing Guide](./docs/CONTRIBUTING.en.md). For AI agents helping with content or storylines, point them to the prompts in [docs/AGENT_PROMPT.md](./docs/AGENT_PROMPT.md).
@@ -84,7 +85,8 @@ docs/
 src/
 ├── index.html            # main game page
 ├── style.css
-├── content/              # story, tech, items, values and rule parameters (edit here for forks)
+├── content/              # story, tech, items, values and rule parameters (edit here for forks, Chinese)
+│   ├── locales/en.js     # English content overlay (must be updated with new content)
 │   ├── economy.js        # economy and formula parameters
 │   ├── stages.js         # stages and sub-stages
 │   ├── tiers.js          # social tiers, upgrade stories and scene references
@@ -97,6 +99,10 @@ src/
 │   ├── community.css
 │   ├── community.js
 │   └── forks.json        # curated storyline list
+├── i18n/                 # language detection, translate helper and UI copy
+│   ├── index.js
+│   ├── messages.zh.js
+│   └── messages.en.js
 └── js/
     ├── engine.js         # pure logic: formulas, tick, purchases, research, saves
     ├── saves.js          # local notebook: multiple drafts, migration
@@ -123,9 +129,10 @@ tests/
 
 You do not need to understand the engine or UI code. Tech, items, stories and values live in `src/content/`, and scratchpad/tier illustrations live in `src/js/scratchpad.js`. After editing, run `npm test` and `npm run simulate`.
 
-- Add a technology: copy an existing entry in `src/content/technologies.js` and change its name, cost, description and effect
-- Add a shop item: add an entry in `src/content/shop.js` and include its `id` in the matching tier's `items` in `src/content/tiers.js`
+- Add a technology: copy an existing entry in `src/content/technologies.js`, change its name, cost, description and effect, and add the English under `technologies` in `src/content/locales/en.js`
+- Add a shop item: add an entry in `src/content/shop.js`, include its `id` in the matching tier's `items` in `src/content/tiers.js`, and add the English in `locales/en.js`
 - Write your own storyline: edit stages, tiers and copy in `src/content/`; add new illustrations in `src/js/scratchpad.js`
+- Edit UI copy: update `src/i18n/messages.zh.js` and `src/i18n/messages.en.js` together; `npm test` checks both languages
 
 See the [Extending Guide](./docs/EXTENDING.en.md) for the full field reference and minimal examples. If you prefer not to edit code yourself, give the [AI agent prompt](./docs/AGENT_PROMPT.md) to an agent and ask it to make the change.
 

@@ -4,8 +4,10 @@
 
 不用急着看懂引擎。Tokenize 的内容和逻辑是分开的：
 
-- `src/content/` 放内容数据：科技、商品、社会层级、阶段、故事和数值
+- `src/content/` 放内容数据：科技、商品、社会层级、阶段、故事和数值（中文）
+- `src/content/locales/en.js` 放同一批内容的英文覆盖层
 - `src/js/scratchpad.js` 放草稿纸示意图和层级升级插画
+- `src/i18n/` 放语言检测和界面文案（`messages.zh.js` / `messages.en.js`）
 - `src/js/` 其余文件是引擎、存档和界面，通常不需要动
 
 改完之后运行：
@@ -15,6 +17,16 @@ npm test          # 检查配置是否完整、测试是否通过
 npm run simulate  # 看看改动对通关节奏的影响
 npm run build && npm run serve  # 本地打开 http://127.0.0.1:4173/ 检查
 ```
+
+## 中英文双语（必须）
+
+项目要求所有用户可见的内容和界面文案都同时提供中文和英文，这是第零阶段起所有项目内容的硬性约定，`npm test` 会强制检查：
+
+- 内容条目：中文写在 `src/content/` 对应文件里，英文写在 `src/content/locales/en.js` 里，用同一个 `id`（社会层级用 `tier`）对应。科技名、描述、支线 `sideNote`、草稿纸 `title` / `caption` 和 `data` 里的展示文字、商品和设施等级文案都要翻。
+- 界面文案：固定文案成对写在 `src/i18n/messages.zh.js` 和 `src/i18n/messages.en.js`，key 和 `{占位符}` 两边必须一致。
+- 英文里不要残留中文或全角标点；只写中文会导致 `npm test` 失败。
+
+下面的示例都会给出中文条目和对应的英文覆盖。
 
 ## 加一条科技
 
@@ -31,6 +43,16 @@ npm run build && npm run serve  # 本地打开 http://127.0.0.1:4173/ 检查
   effect: { pMultiplier: 1.05 },
   description: '一边拍手一边数，数字记得更牢。',
   sideNote: '数数歌：拍手数数',
+},
+```
+
+再在 `src/content/locales/en.js` 的 `technologies` 里补上同一个 `id` 的英文：
+
+```js
+'counting-song': {
+  name: 'Counting Song',
+  description: 'Clap and count along; numbers stick better.',
+  sideNote: 'Counting song: clap and count',
 },
 ```
 
@@ -72,6 +94,18 @@ npm run build && npm run serve  # 本地打开 http://127.0.0.1:4173/ 检查
 },
 ```
 
+在 `src/content/locales/en.js` 的 `shopItems` 里补英文：
+
+```js
+'evening-class': {
+  tag: 'Education',
+  name: 'Evening Class',
+  unit: 'levels',
+  cta: 'Open',
+  description: 'One more lesson under the lamp; new methods stick better.',
+},
+```
+
 - `factor` 决定它影响哪个因子：`N` 人手、`Nmax` 工位、`E` 教育、`B` 组织增益
 - 人力商品用 `effect.workers`，工位商品用 `effect.workspace`，组织设施用 `effect.bPerLevel`
 - 想加 B 类设施，最简单的是复制一座已有设施，保留 `maxLevel`、`maxLevelEffect` 和每级 `levels` 文案，再改名字和数值
@@ -100,5 +134,7 @@ npm run build && npm run serve  # 本地打开 http://127.0.0.1:4173/ 检查
 - 新商品忘了写进 `tiers.js` 的 `items`
 - 前置科技不存在，或者写成了另一个阶段的 id
 - 改了旧条目的 `id` 或含义，导致旧存档读不回来；尽量只新增，不要重命名已有条目
+- 只写了中文内容，忘了在 `src/content/locales/en.js` 里补英文
+- 新界面文案只改了一份，`messages.zh.js` 和 `messages.en.js` 没有成对更新
 
 这些问题大多会被 `npm test` 直接拦下来，按报错改就行。
