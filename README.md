@@ -103,11 +103,13 @@ src/
     └── ui.js             # DOM 渲染与交互
 scripts/
 ├── build.mjs             # src/ → dist/
+├── verify-dist.mjs       # 校验 dist 产物、相对引用与静态服务
 ├── serve.mjs             # 本地静态预览服务器
 └── simulate.mjs          # 自动通关模拟与压力测试
 tests/
 ├── engine.test.mjs       # 引擎、科技、商店、教育、存档、配置驱动测试
 ├── saves.test.mjs        # 草稿本增删改、清洗、旧存档迁移测试
+├── build.test.mjs        # 构建产物校验与静态访问冒烟测试
 └── community.test.mjs    # 社区故事线列表格式检查
 .github/
 ├── workflows/            # CI 与 GitHub Pages 部署

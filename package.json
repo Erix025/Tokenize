@@ -6,6 +6,7 @@
   "description": "Tokenize · 第零阶段：人工计算时代（开源、零依赖的本地增量游戏）",
   "scripts": {
     "build": "node scripts/build.mjs",
+    "verify": "node scripts/verify-dist.mjs",
     "test": "node --test tests/*.test.mjs",
     "serve": "node scripts/serve.mjs",
     "simulate": "node scripts/simulate.mjs"

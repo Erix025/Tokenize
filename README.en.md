@@ -105,11 +105,13 @@ src/
     └── ui.js             # DOM rendering and interaction
 scripts/
 ├── build.mjs             # src/ → dist/
+├── verify-dist.mjs       # verify dist output, relative refs and static serving
 ├── serve.mjs             # local static preview server
 └── simulate.mjs          # automated playthroughs and stress test
 tests/
 ├── engine.test.mjs
 ├── saves.test.mjs
+├── build.test.mjs        # build output verification and static smoke test
 └── community.test.mjs
 .github/
 ├── workflows/            # CI and GitHub Pages deployment
