@@ -19,6 +19,7 @@
 ## 只想直接玩？
 
 - 在线试玩（GitHub Pages）：**https://erix025.github.io/Tokenize/**
+- 开发预览（`dev` 分支）：**https://erix025.github.io/Tokenize/dev/**
 - 社区故事线：**https://erix025.github.io/Tokenize/community/**
 
 打开页面，点「0 元领取第一双手」即可开始。进度会自动保存在当前浏览器；清除网站数据或换浏览器会丢失进度。
@@ -136,7 +137,7 @@ tests/
 
 ## 部署到 GitHub Pages
 
-仓库自带 `.github/workflows/pages.yml`：推送到 `main` 分支后会自动跑测试、构建 `dist/` 并部署。
+仓库自带 `.github/workflows/pages.yml`：推送到 `main` 或 `dev` 分支后会自动跑测试、构建并部署；`main` 发布到 `/Tokenize/`，`dev` 预览发布到 `/Tokenize/dev/`。日常开发的 PR 请提向 `dev`。
 
 首次使用需要：
 

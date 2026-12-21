@@ -114,6 +114,22 @@ test('dist 校验：缺少入口文件、导入缺失、绝对路径引用、版
   }
 });
 
+test('dist 校验：支持 main + dev 组合的嵌套预览页面', async () => {
+  const stable = await makeTempDist();
+  const preview = await makeTempDist();
+  try {
+    const { mkdir } = await import('node:fs/promises');
+    const devDir = join(stable.distDir, 'dev');
+    await mkdir(devDir, { recursive: true });
+    await cp(preview.distDir, devDir, { recursive: true });
+    const summary = await verifyDist(stable.distDir);
+    assert.ok(summary.smoke >= 5, '组合站点应额外冒烟访问 /dev/ 与 /dev/community/');
+  } finally {
+    await rm(stable.tmp, { recursive: true, force: true });
+    await rm(preview.tmp, { recursive: true, force: true });
+  }
+});
+
 test('dist 校验：静态服务访问失败能被发现', async () => {
   const { tmp, distDir } = await makeTempDist();
   try {
