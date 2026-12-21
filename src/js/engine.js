@@ -776,15 +776,18 @@ export function getTechStatus(state, tech, cfg = DEFAULT_CONFIG) {
   const progress = researched ? 1 : cost > 0 ? clamp(state.tokens / cost, 0, 1) : 1;
   const affordable = state.tokens + cfg.economy.epsilon >= cost;
   const eraLocked = techEra(tech) > state.stage;
+  const tierLocked = Number.isFinite(tech.minTier) && state.socialTier < tech.minTier;
   let status = 'available';
   if (researched) status = 'researched';
   else if (eraLocked) status = 'locked';
+  else if (tierLocked) status = 'locked';
   else if (missingPrerequisites.length > 0) status = 'locked';
   return {
     status,
     researched,
     locked: status === 'locked',
     eraLocked,
+    tierLocked,
     available: status === 'available',
     affordable,
     shortfall: Math.max(0, cost - state.tokens),
@@ -805,6 +808,10 @@ export function researchTech(state, techId, cfg = DEFAULT_CONFIG) {
 
   if (techEra(tech) > state.stage) {
     return fail('新的计算方式尚未开启：先串联当前时代的关键札记。', { eraLocked: true });
+  }
+
+  if (Number.isFinite(tech.minTier) && state.socialTier < tech.minTier) {
+    return fail(`需要先把社会组织升级到第 ${tech.minTier} 层。`, { tierLocked: true, minTier: tech.minTier });
   }
 
   const missing = (tech.prerequisites || []).filter((id) => !state.researchedIds.includes(id));
@@ -854,7 +861,10 @@ export function researchTech(state, techId, cfg = DEFAULT_CONFIG) {
     message += `；新方法要重新学，E 教育利用率 ${formatFactor('E', before.E)} → ${formatFactor('E', after.E)}`;
   }
   if (tech.completesStage) {
-    message = `研究完成「${tech.name}」：第零阶段主线科技已全部掌握，下一时代需要把关键札记串联起来后才会开启。`;
+    message =
+      techEra(tech) >= 1
+        ? `研究完成「${tech.name}」：第一阶段主线科技已全部掌握，机械计算时代走到终局；新的动力仍在等待被发现。`
+        : `研究完成「${tech.name}」：第零阶段主线科技已全部掌握，下一时代需要把关键札记串联起来后才会开启。`;
   }
   return ok(message, {
     tech,

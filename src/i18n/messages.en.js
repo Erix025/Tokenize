@@ -413,6 +413,7 @@ export const MESSAGES_EN = {
   'error.prereq': 'Prerequisites not met',
   'error.missingTechs': 'Mainline milestone not met',
   'error.eraLocked': 'The new computing method is not open yet — connect the key notes of this era first',
+  'error.tierLocked': 'Upgrade your social tier first',
 
   'work.kickerNext': 'Upcoming work · mainline step {step}',
   'work.kickerDone': 'Research complete · work changed · mainline step {step}',
@@ -431,6 +432,8 @@ export const MESSAGES_EN = {
   'work.detailEduDrop': 'The new method must be learned again: E education utilization {before} → {after}',
   'work.detailStageDone':
     'Stage 0 mainline tech is complete; research into the next era opens once the key notes are connected.',
+  'work.detailStage1Done':
+    'Stage 1 mainline tech is complete, and the automated mechanical workshop reaches its endgame. The machines still depend on natural power, while steam waits in the boiler room to be discovered.',
   'work.detailSep': '; ',
 
   'stage.labelDone': '{stage} complete · {nextLabel}: {nextName}',

@@ -287,10 +287,12 @@ class Player {
     const sidesDone = this.cfg.technologies.filter(
       (tech) => tech.kind === 'side' && s.researchedIds.includes(tech.id),
     ).length;
-    const notes = E.getNotebookProgress(s, this.cfg, { era: 0 });
+    const notes = E.getNotebookProgress(s, this.cfg);
+    const power = E.computePower(s, this.cfg);
+    const sidesTotal = this.cfg.technologies.filter((tech) => tech.kind === 'side').length;
     const keyNotes = (this.cfg.discoveryNotes || [])
-      .filter((note) => note.era === 0 && note.key)
-      .map((note) => ({ id: note.id, found: s.discoveredNoteIds.includes(note.id) }));
+      .filter((note) => note.key)
+      .map((note) => ({ id: note.id, era: note.era, found: s.discoveredNoteIds.includes(note.id) }));
     return {
       name: this.profile.name,
       finished: mainDone === mainTotal,
@@ -301,6 +303,7 @@ class Player {
       tierTimes: this.log.tiers,
       expires: this.log.expires,
       sidesDone,
+      sidesTotal,
       buys: this.log.buys,
       N: f.N,
       P: f.P,
@@ -310,6 +313,10 @@ class Player {
       tps: rates.effectiveTps,
       burden: rates.computeBurden,
       price: rates.price,
+      powerActive: power.active,
+      powerLimited: power.limited,
+      powerCapacity: power.capacity,
+      powerRated: power.ratedPower,
       modelId: rates.model?.id,
       modelName: rates.model?.name,
       contractIds: s.triggeredContractIds.slice(),
@@ -397,7 +404,10 @@ for (const profile of PROFILES) {
     }
     console.log(
       `  层级升级：${Object.entries(result.tierTimes)
-        .map(([tier, time]) => `0${['', 'A', 'B', 'C', 'D', 'E'][tier]}@${fmtTime(time)}`)
+        .map(([tier, time]) => {
+          const info = DEFAULT_CONFIG.socialTiers.find((entry) => entry.tier === Number(tier));
+          return `${info ? info.id : tier}@${fmtTime(time)}`;
+        })
         .join('  ')}`,
     );
     console.log(
@@ -410,7 +420,10 @@ for (const profile of PROFILES) {
       `  最终：N ${result.N} · P ${result.P.toFixed(1)} · E ${result.E.toFixed(3)} · B ${result.B.toFixed(2)} · 模型 ${result.modelName}（负担 ÷${result.burden}，单价 ${result.price}）· 有效 TPS ${fmtNum(result.tps)}（基础 ${fmtNum(result.baseTps)}）· 教育 ${result.eduLevel} 级`,
     );
     console.log(
-      `  余额：Token ${fmtNum(result.tokens)} · 现金 ${fmtNum(result.cash)} · 支线 ${result.sidesDone}/14 · 购买 ${result.buys} 次`,
+      `  动力：${result.powerActive ? `额定 ${fmtNum(result.powerRated)} · 上限 ${fmtNum(result.powerCapacity)}${result.powerLimited ? '（受限）' : '（充足）'}` : '手摇阶段，未启用独立动力'}`,
+    );
+    console.log(
+      `  余额：Token ${fmtNum(result.tokens)} · 现金 ${fmtNum(result.cash)} · 支线 ${result.sidesDone}/${result.sidesTotal} · 购买 ${result.buys} 次`,
     );
   } catch (error) {
     console.log(`\n=== ${profile.name} 出错 ===\n  ${error.message}`);

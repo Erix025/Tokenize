@@ -22,6 +22,10 @@ export const EN_CONTENT = {
     '0D': { title: 'Age of Algebra', blurb: 'Use unknowns, equations and matrices to describe more complex relations.' },
     '0E': { title: 'Human Inference Workshop', blurb: 'Break matrix operations into a pipeline and run model inference by hand.' },
     '1A': { title: 'Mechanical Awakening', blurb: 'Combine levers, gears and transmissions to build the first hand-cranked adder.' },
+    '1B': { title: 'Hand-Cranked Computation', blurb: 'Grow from adders into four operations, with hand-cranked machines lining up into rows.' },
+    '1C': { title: 'Precision Mechanics', blurb: 'Standardization, precision machining and shared timekeeping make parts and stations interchangeable.' },
+    '1D': { title: 'Powered Mechanics', blurb: 'Animal, wind and water power join the drive shaft, freeing machines from the crank.' },
+    '1E': { title: 'Automated Computation', blurb: 'Cams, instruction cards and continuous operation let the workshop compute batch after batch by itself.' },
   },
 
   socialTiers: {
@@ -59,6 +63,30 @@ export const EN_CONTENT = {
       story:
         'The hand-cranked adder turns in the workshop. Someone works the crank, someone oils the gears, someone teaches new operators to read the scales. The old wooden tables remain — only now a machine sits beside them, doing some of the arithmetic for us.',
     },
+    7: {
+      name: 'Hand-Cranked Workshop',
+      blurb: 'Hand-cranked machines grow from one to a row, with operators shifting turns along the long bench.',
+      story:
+        'Subtractors and multipliers join the adder, and the long bench keeps growing. Cranks turn from morning to night; operators change shifts, while the machines still move only at the pace of human hands.',
+    },
+    8: {
+      name: 'Precision Workshop',
+      blurb: 'Parts share one set of dimensions, and a clock tower sets every station to the same rhythm.',
+      story:
+        'Gauges, molds and a clock tower enter the workshop. The same part fits any machine, and at the sound of the bell the scattered stations start and stop together.',
+    },
+    9: {
+      name: 'Powered Workshop',
+      blurb: 'Animals, sails and water wheels join the drive shaft, and the hand crank steps aside.',
+      story:
+        'Treadmills, sails and water wheels feed power into the drive shaft. The hand cranks still hang on the wall, but the machines now turn with the sound of water and wind — and when the wind dies or the water falls, the whole building has to wait.',
+    },
+    10: {
+      name: 'Automated Mechanical Workshop',
+      blurb: 'Cams and instruction cards take over routine steps, and the workshop computes round after round by itself.',
+      story:
+        'Instruction cards set the order, cams move the mechanism on schedule, and for the first time the workshop no longer needs a person watching every moment. The machines remain slow and still depend on wind and water — while in the boiler room, steam gently lifts the kettle lid.',
+    },
   },
 
   discoveryNotes: {
@@ -93,6 +121,26 @@ export const EN_CONTENT = {
     'note-hand-at-limit': {
       title: 'The Limit of Repetition',
       text: 'The same single step, done ten thousand times by one person. Hands ache, lamps go out, yet the answer keeps waiting to be worked out again and again.',
+    },
+    'note-standard-parts': {
+      title: 'Teeth of the Same Length',
+      text: 'Set two gears side by side, tooth against tooth, and they match exactly. As long as the gauge stays the same, either one fits.',
+    },
+    'note-clock-time': {
+      title: 'The Workshop in the Bell',
+      text: 'At the sound of the bell, stations scattered across every corner start together; when it rings again, they stop together.',
+    },
+    'note-power-complaint': {
+      title: 'A Windless Day',
+      text: 'The wind stops and the sails hang slack; the water runs low and the wheel barely turns. No matter how good the machine is, it can only stop with the weather.',
+    },
+    'note-steam-lid': {
+      title: 'Kettle Lid and Steam',
+      text: 'Water boils in the boiler room, and white steam lifts the kettle lid again and again, then lets it fall. Nobody pushes it, yet it rises with a force of its own.',
+    },
+    'note-automation-limit': {
+      title: 'It Computes, Yet Waits for Wind',
+      text: 'The workshop can already compute round after round by itself, and people only watch and maintain it. Yet it still waits for wind and water — for a more obedient force.',
     },
   },
 
@@ -620,6 +668,210 @@ export const EN_CONTENT = {
         data: { note: 'One crank turn carries through ones, tens and hundreds in order' },
       },
     },
+
+
+    // ---------- 1B ----------
+    'reversible-crank': {
+      name: 'Reversible Crank',
+      description: 'Turn the crank backward and the number wheels step back and recompute; for the first time a hand-cranked machine can correct a step.',
+      scratchpad: {
+        title: 'Reversible Crank',
+        caption: 'Turning the crank backward lets the reversing gear walk the number wheels back for another try.',
+        data: { stations: ['Crank', 'Reversing Gear', 'Number Wheels'], note: 'Turn the crank backward to step back and recompute' },
+      },
+    },
+    'cranked-subtractor': {
+      name: 'Cranked Subtractor',
+      description: 'A reversing gear pulls the borrow lever when a column is too small, so subtraction is done by the machine too.',
+      scratchpad: {
+        title: 'Cranked Subtractor',
+        caption: 'Turn forward when you can; when you cannot, the gear pulls the borrow lever backward.',
+        data: { note: 'Ones: 2 is less than 7 — borrow 1 ten' },
+      },
+    },
+    'cranked-four-ops': {
+      name: 'Hand-Cranked Four-Operation Machine',
+      description: 'Addition, subtraction, multiplication and division share one set of wheels and carries; move the shift lever to change operation.',
+      scratchpad: {
+        title: 'Hand-Cranked Four-Operation Machine',
+        caption: 'One row of number wheels, one shift lever for a different operation.',
+        data: { stations: ['Add', 'Subtract', 'Multiply', 'Divide'], note: 'Same machine, shift the lever to change the operation' },
+      },
+    },
+    'cranked-multiplier': {
+      name: 'Cranked Multiplier',
+      description: 'Repeated addition folds into a row of multiplication wheels, one turn finishing a whole row at once.',
+      scratchpad: {
+        title: 'Cranked Multiplier',
+        caption: 'Each notch on the multiplication wheel adds one more copy; repeated addition folds into the tooth spacing.',
+        data: { note: '3×4=12, 3×20=60, together 72' },
+      },
+    },
+    'cranked-line': {
+      name: 'Cranked Workstation Line',
+      description: 'Several hand-cranked machines line up by step; when one finishes, the problem sheet moves straight to the next.',
+      scratchpad: {
+        title: 'Cranked Workstation Line',
+        caption: 'Sheets travel down the long bench; each machine handles its own step.',
+        data: { stations: ['Take Sheet', 'Crank', 'Check', 'Collect'], note: 'Hand-cranked machines line up; sheets pass from one to the next' },
+      },
+    },
+    'flywheel-smoothing': {
+      name: 'Flywheel Smoothing',
+      description: 'A heavy flywheel keeps the hand-cranked speed even; future research costs 4% less.',
+      sideNote: 'Flywheel smoothing: steadier turns',
+    },
+
+    // ---------- 1C ----------
+    'standardized-parts': {
+      name: 'Standardized Parts',
+      description: 'Gauges and molds fix one set of dimensions so gears, shafts and screw holes all follow the drawing.',
+      scratchpad: {
+        title: 'Standardized Parts',
+        caption: 'One dimension on the drawing; every part is made to match it.',
+        data: { lines: ['Tooth spacing matched ✓', 'Axle diameter matched ✓', 'Screw holes matched ✓'], note: 'Gauges and molds fix dimensions so parts can be swapped' },
+      },
+    },
+    'gear-cutting-mill': {
+      name: 'Gear-Cutting Mill',
+      description: 'Each notch the index plate turns cuts one tooth; gears no longer have to be filed by hand.',
+      scratchpad: {
+        title: 'Gear-Cutting Mill',
+        caption: 'Each notch of the index plate cuts one identical tooth into the blank.',
+        data: { stations: ['Blank', 'Indexing', 'Cutting', 'Teeth'], note: 'One notch of the index plate cuts one tooth' },
+      },
+    },
+    'interchangeable-parts': {
+      name: 'Interchangeable Parts',
+      description: 'Parts are made to a common tolerance; if one breaks, a fresh one drops in and the machine keeps turning.',
+      scratchpad: {
+        title: 'Interchangeable Parts',
+        caption: 'The same part fits any machine, making repair and assembly much faster.',
+        data: { lines: ['Part A fits machine 1 ✓', 'Part A fits machine 2 ✓', 'Runs normally after swap ✓'], note: 'One part fits any machine' },
+      },
+    },
+    'clockwork-governor': {
+      name: 'Clockwork Governor',
+      description: 'One swing of the pendulum releases one tooth of the escape wheel; the machine’s pace gains a steady beat for the first time.',
+      scratchpad: {
+        title: 'Clockwork Governor',
+        caption: 'Back and forth goes the pendulum; the escape wheel lets the gears advance one step.',
+        data: { stations: ['Pendulum', 'Escape Wheel', 'Gear Train'], note: 'One swing of the pendulum releases one gear step' },
+      },
+    },
+    'precision-line': {
+      name: 'Precision Workshop Line',
+      description: 'Drawings, gauges, machining and inspection line up; every station checks with a ruler.',
+      scratchpad: {
+        title: 'Precision Workshop Line',
+        caption: 'Measure before and after each station; error does not pass on.',
+        data: { stations: ['Drawing', 'Gauges', 'Machining', 'Inspection'], note: 'Every station is checked with gauges' },
+      },
+    },
+    'standard-gauge': {
+      name: 'Standard Gauges',
+      description: 'Common gauges let parts from different workstations match; workspace capacity +3.',
+      sideNote: 'Standard gauges: not a mark off',
+    },
+
+    // ---------- 1D ----------
+    'animal-treadmill': {
+      name: 'Animal Treadmill',
+      description: 'Animals pull the treadmill, turning footsteps into steady rotation for the drive shaft.',
+      scratchpad: {
+        title: 'Animal Treadmill',
+        caption: 'As long as feet keep moving, the treadmill feeds power into the drive shaft.',
+        data: { stations: ['Animal', 'Treadmill', 'Drive Shaft'], note: 'Feet never stop, and the treadmill feeds power into the shaft' },
+      },
+    },
+    'wind-sail': {
+      name: 'Wind Sail',
+      description: 'Raise sails to catch the wind and a vertical shaft sends the force into the workshop; fast when windy, waiting when not.',
+      scratchpad: {
+        title: 'Wind Sail',
+        caption: 'Wind turns the sail and the vertical shaft sends it to the millstones.',
+        data: { stations: ['Sail', 'Vertical Shaft', 'Millstone'], note: 'Wind turns the sail and the shaft sends power into the workshop' },
+      },
+    },
+    'central-drive': {
+      name: 'Central Drive',
+      description: 'One main shaft turns and the whole workshop moves together; from now on compute is capped by power and needs expanding power facilities.',
+      scratchpad: {
+        title: 'Central Drive',
+        caption: 'The main shaft drives branch shafts, and branch shafts drive each workstation.',
+        data: { stations: ['Main Shaft', 'Branch Shafts', 'Workstations'], note: 'One main shaft turns and the whole workshop moves together' },
+      },
+    },
+    'water-power': {
+      name: 'Water Power',
+      description: 'Channel water to turn a great wheel, steadier than sails and animals; effective output factor +0.05.',
+      scratchpad: {
+        title: 'Water Power',
+        caption: 'Water runs downhill, and the wheel turns the flow into steady rotation.',
+        data: { stations: ['Channel', 'Water Wheel', 'Drive Shaft'], note: 'Water runs downhill and the wheel turns flow into rotation' },
+      },
+    },
+    'shaft-network': {
+      name: 'Shared Shaft Network',
+      description: 'Several drive shafts join into one network so a power shortfall in one place is covered elsewhere; effective output factor +0.05 again.',
+      scratchpad: {
+        title: 'Shared Shaft Network',
+        caption: 'Water wheels, sails and treadmills join one drive network and cover for each other.',
+        data: { stations: ['Water Wheel', 'Main Shaft', 'Branch Shafts', 'Workstations'], note: 'Drive shafts join into a network so power can cover for itself' },
+      },
+    },
+    'drought-reserve': {
+      name: 'Dry-Season Reservoir',
+      description: 'A reservoir keeps water through dry seasons and steadies supply; shop price growth drops by 0.04 per purchase.',
+      sideNote: 'Dry-season reserve: keep turning when water runs low',
+    },
+
+    // ---------- 1E ----------
+    'cam-controller': {
+      name: 'Cam Controller',
+      description: 'A set of cams turns in order and pushes linkages through each step; machines begin to run operations automatically.',
+      scratchpad: {
+        title: 'Cam Controller',
+        caption: 'Whichever tooth the cam reaches, the linkage completes that step.',
+        data: { stations: ['Instruction Card', 'Cam', 'Linkage', 'Mechanism'], note: 'Whichever tooth the cam reaches, the linkage completes that step' },
+      },
+    },
+    'punched-card-control': {
+      name: 'Punched-Card Control',
+      description: 'Operations are punched as holes on cards and read pins drive the wheels through them; energy efficiency +0.05.',
+      scratchpad: {
+        title: 'Punched-Card Control',
+        caption: 'One hole in the card is one step for the machine.',
+        data: { stations: ['Punched Card', 'Read Pins', 'Drive Wheel'], note: 'One hole in the card is one step for the machine' },
+      },
+    },
+    'continuous-operation': {
+      name: 'Continuous Operation',
+      description: 'The next batch feeds in before the last one stops; feeding, computing and output form an unbroken loop.',
+      scratchpad: {
+        title: 'Continuous Operation',
+        caption: 'Before one batch finishes, the next batch is already feeding.',
+        data: { stations: ['Feed', 'Compute', 'Check', 'Output'], note: 'No need to wait for the last batch to stop' },
+      },
+    },
+    'self-checking-gear': {
+      name: 'Self-Checking Gears',
+      description: 'After each run the machine checks itself and stops to recompute on a mismatch; no longer dependent on manual spot checks.',
+      scratchpad: {
+        title: 'Self-Checking Gears',
+        caption: 'It checks after computing and stops to redo on a mismatch.',
+        data: { lines: ['Run 1 verified ✓', 'Run 2 verified ✓', 'Spot check matches ✓'], note: 'It checks after computing and stops to redo on a mismatch' },
+      },
+    },
+    'automatic-workshop': {
+      name: 'Automated Mechanical Workshop',
+      description: 'Instruction cards are ordered, cams turn on schedule, and the workshop computes round after round by itself. The machines still depend on natural power; steam in the boiler room lifts the kettle lid.',
+      scratchpad: {
+        title: 'Automated Mechanical Workshop',
+        caption: 'The workshop runs itself; people watch, maintain and organize.',
+        data: { stations: ['Instruction Card', 'Drive Shaft', 'Automaton', 'Output'], note: 'The workshop runs itself; people watch, maintain and organize' },
+      },
+    },
   },
 
   shopItems: {
@@ -913,6 +1165,147 @@ export const EN_CONTENT = {
         { name: 'Night Snacks & Bunks', text: 'Late shifts get a snack, and tired workers have a bunk.' },
         { name: 'Tools Always Fresh', text: 'No broken tool lasts the night; the pipeline never jams.' },
         { name: 'A Home Workshop', text: 'Food, shelter and repairs are all handled; people choose to stay.' },
+      ],
+    },
+
+    // ----- Tier 7 -----
+    'hand-cranked-operator': {
+      tag: 'Workforce',
+      name: 'Hand-Crank Operator',
+      unit: 'people',
+      cta: 'Recruit',
+      description: 'An operator who can turn the long-bench crank and shift gears by the book.',
+    },
+    'cranked-bench': {
+      tag: 'Workspace',
+      name: 'Cranked Long Bench',
+      unit: 'levels',
+      cta: 'Expand',
+      description: 'Link several hand-cranked machines into one row; each extra bench seats more operators.',
+    },
+    'hand-crank-training': {
+      tag: 'Education',
+      name: 'Hand-Crank Training',
+      unit: 'levels',
+      cta: 'Train',
+      description: 'Teach operators shifting, carrying and daily upkeep so the hand-cranked machines never idle.',
+    },
+
+    // ----- Tier 8 -----
+    'precision-operator': {
+      tag: 'Workforce',
+      name: 'Precision Operator',
+      unit: 'people',
+      cta: 'Recruit',
+      description: 'A precision workstation operator who can read gauges and true up gears.',
+    },
+    'precision-bench': {
+      tag: 'Workspace',
+      name: 'Precision Workbench',
+      unit: 'levels',
+      cta: 'Expand',
+      description: 'A precision bench with guide rails and gauges fits finer machines.',
+    },
+    'precision-training': {
+      tag: 'Education',
+      name: 'Precision Mechanics Training',
+      unit: 'levels',
+      cta: 'Train',
+      description: 'Teach operators to read drawings, zero gauges and maintain precision mechanisms so new equipment shows its accuracy.',
+    },
+    'clock-tower': {
+      tag: 'Organization',
+      name: 'Clock Tower',
+      unit: 'levels',
+      cta: 'Build',
+      description: 'The bell sets scattered stations to one rhythm for starting and stopping work. Up to 5 levels.',
+      levels: [
+        { name: 'Sundial Hours', text: 'On sunny days everyone reads the shadow and agrees when to start.' },
+        { name: 'Wooden Bell Tower', text: 'A bronze bell hangs in the tower and its sound crosses the street.' },
+        { name: 'Shared Schedule', text: 'Start, shifts and finishing all follow the same bell.' },
+        { name: 'City Time Check', text: 'Towers check each other so time no longer disagrees across town.' },
+        { name: 'Precision Clock Tower', text: 'Gears and pendulum divide time clearly and shifts are set to the quarter hour.' },
+      ],
+    },
+
+    // ----- Tier 9 -----
+    'powered-operator': {
+      tag: 'Workforce',
+      name: 'Powered Operator',
+      unit: 'people',
+      cta: 'Recruit',
+      description: 'An operator who tends the drive shaft and water wheel and paces workstations to available power.',
+    },
+    'powered-bench': {
+      tag: 'Workspace',
+      name: 'Powered Workbench',
+      unit: 'levels',
+      cta: 'Expand',
+      description: 'Belts and drive shafts connect to power and line up more machines side by side.',
+    },
+    'power-training': {
+      tag: 'Education',
+      name: 'Power Maintenance Training',
+      unit: 'levels',
+      cta: 'Train',
+      description: 'Teach operators to listen to machines, oil bearings and adjust load when wind or water runs low.',
+    },
+    'animal-drive': {
+      tag: 'Power',
+      name: 'Animal Drive',
+      unit: 'levels',
+      cta: 'Build',
+      description: 'Animals pull the treadmill, turning footsteps into steady rotation for the drive shaft.',
+    },
+    'wind-sail': {
+      tag: 'Power',
+      name: 'Wind Sail',
+      unit: 'levels',
+      cta: 'Raise',
+      description: 'Raise sails to catch the wind; fast when windy, waiting for the next gust when not.',
+    },
+    'water-wheel': {
+      tag: 'Power',
+      name: 'Water Wheel',
+      unit: 'levels',
+      cta: 'Build',
+      description: 'Channel water to turn a great wheel, steadier than sails and animals, though water is limited.',
+    },
+
+    // ----- Tier 10 -----
+    'automated-operator': {
+      tag: 'Workforce',
+      name: 'Automated Machine Operator',
+      unit: 'people',
+      cta: 'Recruit',
+      description: 'An operator who swaps instruction cards, walks the line and clears jams.',
+    },
+    'automated-bench': {
+      tag: 'Workspace',
+      name: 'Automated Workbench',
+      unit: 'levels',
+      cta: 'Expand',
+      description: 'A row of continuously running automated stations with an aisle for people to inspect.',
+    },
+    'automated-training': {
+      tag: 'Education',
+      name: 'Automated Mechanics Training',
+      unit: 'levels',
+      cta: 'Train',
+      description: 'Teach operators to arrange instruction cards, diagnose faults and plan continuous runs.',
+    },
+    'dispatch-office': {
+      tag: 'Organization',
+      name: 'Dispatch Office',
+      unit: 'levels',
+      cta: 'Set up',
+      description: 'Dispatchers watch every machine’s progress and assign work by power and workstation. Up to 5 levels.',
+      levels: [
+        { name: 'Task Board', text: 'The day’s work is written on one big wooden board.' },
+        { name: 'Linked Stations', text: 'Neighboring stations are grouped so handoffs take fewer steps.' },
+        { name: 'Power Shifts', text: 'Machines start and stop by the rhythm of wind and water.' },
+        { name: 'Fault Patrols', text: 'Someone walks the floor on schedule and clears jams on the spot.' },
+        { name: 'Unified Dispatch', text: 'The office watches the whole workshop and covers whichever machine stops.' },
       ],
     },
   },

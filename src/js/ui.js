@@ -1317,6 +1317,7 @@ function shortError(result) {
   if (result.resource === 'workspace') return t('error.workspace', { n: formatAmount(result.shortfall, LANG) });
   if (result.resource === 'tier') return t('error.tier');
   if (result.eraLocked) return t('error.eraLocked');
+  if (result.tierLocked) return t('error.tierLocked');
   if (result.maxed) return t('error.maxed');
   if (result.obsolete) return t('error.obsolete');
   if (result.locked) return t('error.locked');
@@ -2189,7 +2190,9 @@ function resetUiForStateChange() {
 
 function buildResearchDetail(result) {
   if (!result) return '';
-  if (result.tech?.completesStage) return t('work.detailStageDone');
+  if (result.tech?.completesStage) {
+    return t(techEra(result.tech) >= 1 ? 'work.detailStage1Done' : 'work.detailStageDone');
+  }
   const { before, after } = result;
   const parts = [
     t('work.detailP', {

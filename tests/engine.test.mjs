@@ -344,17 +344,21 @@ test('社会组织层级：受主线科技里程碑与现金约束，升级后�
   assert.equal(state.purchasedCounts.calculator, 1);
   assert.equal(getShopCost(state, 'calculator'), 22 * 1.28);
 
-  // 第零阶段最高层级是人工计算工坊（层级 5），机械启蒙后开启层级 6 机械作坊
+  // 第零阶段最高层级是人工计算工坊（层级 5），机械时代延续到层级 10 自动机械工场
   const stage0Tier = SOCIAL_TIERS.find((tier) => tier.tier === 5);
   assert.equal(stage0Tier.name, '人工计算工坊');
   assert.equal(stage0Tier.tierCapacity, 40);
+  const mechanicStart = SOCIAL_TIERS.find((tier) => tier.tier === 6);
+  assert.equal(mechanicStart.id, '1A');
+  assert.equal(mechanicStart.name, '机械作坊');
+  assert.equal(mechanicStart.tierCapacity, 48);
+  assert.deepEqual(mechanicStart.milestoneTechs, ['hand-cranked-adder']);
   const lastTier = SOCIAL_TIERS[SOCIAL_TIERS.length - 1];
-  assert.equal(SOCIAL_TIERS.length, 6);
-  assert.equal(lastTier.tier, 6);
-  assert.equal(lastTier.id, '1A');
-  assert.equal(lastTier.name, '机械作坊');
-  assert.equal(lastTier.tierCapacity, 48);
-  assert.deepEqual(lastTier.milestoneTechs, ['hand-cranked-adder']);
+  assert.equal(SOCIAL_TIERS.length, 10);
+  assert.equal(lastTier.tier, 10);
+  assert.equal(lastTier.id, '1E');
+  assert.equal(lastTier.name, '自动机械工场');
+  assert.equal(lastTier.tierCapacity, 80);
 });
 
 test('商店购买：扣正确现金，资源不足时状态不变，只影响指定因子', () => {
@@ -1023,7 +1027,7 @@ test('存档：序列化往返、容错、非法值清洗与旧存档兼容', ()
   assert.equal(dirty.totalCash, 0);
   assert.equal(dirty.saleRatio, 1);
   assert.equal(dirty.speed, 1);
-  assert.equal(dirty.socialTier, 6);
+  assert.equal(dirty.socialTier, 10);
   assert.deepEqual(dirty.researchedIds, ['finger-counting', 'tally-knots']);
   assert.equal(dirty.purchasedCounts.helper, 2);
   assert.equal(dirty.purchasedCounts['labor-spot'], 2);
@@ -1117,8 +1121,11 @@ test('配置驱动：科技、商品、社会层级数据完整；新增条目�
   const stage1Mainline = mainline.filter((tech) => tech.stage.startsWith('1'));
   assert.equal(mainline[0].id, 'finger-counting');
   assert.equal(stage0Mainline[stage0Mainline.length - 1].id, 'model-inference');
-  assert.equal(mainline[mainline.length - 1].id, 'hand-cranked-adder');
-  assert.ok(stage1Mainline.length >= 5 && stage1Mainline.length <= 10, '1A 应有约 5–10 步机械基础科技');
+  assert.equal(mainline[mainline.length - 1].id, 'automatic-workshop');
+  for (const stageId of ['1A', '1B', '1C', '1D', '1E']) {
+    const count = stage1Mainline.filter((tech) => tech.stage === stageId).length;
+    assert.ok(count >= 5 && count <= 10, `${stageId} 应有约 5–10 步机械主线科技`);
+  }
   for (let i = 1; i < mainline.length; i += 1) {
     if (mainline[i].stage[0] !== mainline[i - 1].stage[0]) continue;
     assert.ok(mainline[i].prerequisites.includes(mainline[i - 1].id), `${mainline[i].id} 应紧接上一条主线`);
@@ -1153,8 +1160,10 @@ test('配置驱动：科技、商品、社会层级数据完整；新增条目�
     );
   }
   const finishers = TECHNOLOGIES.filter((tech) => tech.completesStage);
-  assert.equal(finishers.length, 1);
-  assert.equal(finishers[0].id, 'model-inference');
+  assert.equal(finishers.length, 2);
+  assert.deepEqual(finishers.map((tech) => tech.id), ['model-inference', 'automatic-workshop']);
+  assert.equal(finishers[0].stage, '0E');
+  assert.equal(finishers[1].stage, '1E');
 
   // 社会层级与商品
   for (const tier of SOCIAL_TIERS) {
@@ -1900,4 +1909,65 @@ test('机械生产：工位与操作员统一换代保留人口，教育随设�
   assert.ok(cfg.shopItems.some((item) => item.id === 'mechanical-training' && item.tier === 6));
   assert.equal(cfg.shopItems.find((item) => item.id === 'crank-operator').effect.workers, 1);
   assert.equal(cfg.shopItems.find((item) => item.id === 'adder-bench').effect.workspace > 0, true);
+});
+
+
+test('Stage 1 机械时代：1D 动力解锁受层级限制，完整主线能走到自动机械工场终局', () => {
+  const cfg = DEFAULT_CONFIG;
+  const state = started({ tokens: 1e15, cash: 1e15 });
+  state.stage = 1;
+  // 先具备第零阶段主线与 1A 前置，并升到 1C 层级 8
+  const stage0Main = TECHNOLOGIES.filter((t) => t.kind === 'main' && t.stage.startsWith('0')).map((t) => t.id);
+  state.researchedIds = [...new Set([...state.researchedIds, ...stage0Main])];
+  const stage1Main = TECHNOLOGIES.filter((t) => t.kind === 'main' && t.stage.startsWith('1'));
+  const before = stage1Main.filter((t) => ['1A', '1B', '1C'].includes(t.stage)).map((t) => t.id);
+  state.researchedIds = [...new Set([...state.researchedIds, ...before])];
+  state.socialTier = 8;
+  syncDerived(state, cfg);
+
+  // 1D 前两步可先研究，但集中传动需要层级 9；层级 8 时明确被层级锁住
+  assert.equal(researchTech(state, 'animal-treadmill', cfg).ok, true);
+  assert.equal(researchTech(state, 'wind-sail', cfg).ok, true);
+  const central = findTech(cfg, 'central-drive');
+  assert.equal(getTechStatus(state, central, cfg).tierLocked, true);
+  const locked = researchTech(state, 'central-drive', cfg);
+  assert.equal(locked.ok, false);
+  assert.equal(locked.tierLocked, true);
+  assert.equal(computePower(state, cfg).active, false);
+  // 升级到层级 9（里程碑畜力踏轮已研究）后可以解锁独立动力
+  assert.equal(getTierUpgradeInfo(state, cfg).nextTier.tier, 9);
+  assert.equal(upgradeSocialTier(state, cfg).ok, true);
+  assert.equal(state.socialTier, 9);
+  assert.equal(researchTech(state, 'central-drive', cfg).ok, true);
+  assert.equal(computePower(state, cfg).active, true);
+  // 动力解锁后没有 1D 动力设施时可能受限；买入动力设施后上限提高
+  const beforePower = computePower(state, cfg);
+  state.cash = 1e15;
+  assert.equal(buyShopItem(state, 'animal-drive', cfg).ok, true);
+  const afterPower = computePower(state, cfg);
+  assert.ok(afterPower.ratedPower > beforePower.ratedPower);
+
+  // 继续研究 1D/1E 到终局
+  for (const tech of stage1Main) {
+    if (state.researchedIds.includes(tech.id)) continue;
+    const res = researchTech(state, tech.id, cfg);
+    assert.equal(res.ok, true, `${tech.id}: ${res.message}`);
+  }
+  assert.equal(state.researchedIds.includes('automatic-workshop'), true);
+  assert.equal(state.researchedIds.length, TECHNOLOGIES.filter((t) => t.kind === 'main').length);
+  // 第一阶段终点只标记主线完成，不会自动进入未实现的 Stage 2
+  assert.equal(state.stage, 1);
+  assert.deepEqual(state.triggeredTransitionIds, ['transition-0-1']);
+  // 1E 终点札记可被读取，关键札记条件独立于科技树
+  const era1 = getNotebookProgress(state, cfg, { era: 1 });
+  assert.equal(era1.keyComplete, true);
+  assert.equal(era1.keyFound, 3);
+  assert.ok(state.discoveredNoteIds.includes('note-automation-limit'));
+  assert.ok(state.discoveredNoteIds.includes('note-steam-lid'));
+  assert.ok(state.discoveredNoteIds.includes('note-power-complaint'));
+
+  // 机械终局层级与商品配置完整
+  assert.equal(SOCIAL_TIERS.length, 10);
+  assert.equal(cfg.shopItems.find((item) => item.id === 'water-wheel').effect.power, 4000000);
+  assert.equal(cfg.power.unlockTechIds.includes('central-drive'), true);
 });

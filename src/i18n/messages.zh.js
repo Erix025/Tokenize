@@ -405,6 +405,7 @@ export const MESSAGES_ZH = {
   'error.prereq': '前置科技未完成',
   'error.missingTechs': '主线里程碑未达成',
   'error.eraLocked': '新的计算方式尚未开启，先串联当前时代的关键札记',
+  'error.tierLocked': '需要先提升社会组织层级',
 
   'work.kickerNext': '下一步的工作内容 · 主线第 {step} 步',
   'work.kickerDone': '研究完成 · 工作内容变了 · 主线第 {step} 步',
@@ -421,6 +422,8 @@ export const MESSAGES_ZH = {
   'work.detailExpiredNoEdu': '旧的教育方式（{names}）过时了，升级社会组织后改用新的教育方式',
   'work.detailEduDrop': '新方法要重新学，E 教育利用率 {before} → {after}',
   'work.detailStageDone': '第零阶段主线科技全部完成，下一时代的研究方向需要串联关键札记后才会开启。',
+  'work.detailStage1Done':
+    '第一阶段主线科技全部完成，自动机械工场走到终局。机器仍受自然动力约束，锅炉房里的蒸汽正等待被发现。',
   'work.detailSep': '；',
 
   'stage.labelDone': '{stage}已完成 · {nextLabel}：{nextName}',
