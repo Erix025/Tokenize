@@ -193,7 +193,8 @@ export async function verifyDist(distDir = resolve(projectRoot, 'dist'), { check
 const isMain = process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href;
 
 if (isMain) {
-  const distDir = resolve(projectRoot, process.argv[2] || 'dist');
+  // 命令行传入的相对路径按当前工作目录解析；不传参数时校验项目自己的 dist/
+  const distDir = process.argv[2] ? resolve(process.cwd(), process.argv[2]) : resolve(projectRoot, 'dist');
   try {
     const summary = await verifyDist(distDir);
     console.log(
