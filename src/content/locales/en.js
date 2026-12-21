@@ -121,6 +121,7 @@ export const EN_CONTENT = {
     P: { name: 'Output per person', desc: 'Theoretical Tokens each pair of hands can produce per second' },
     E: { name: 'Education utilization', desc: 'Share of the new method actually used; closer to 1 is better' },
     B: { name: 'Organization bonus', desc: 'Collaboration bonus from facilities, rules and welfare' },
+    PWR: { name: 'Power', desc: 'Rated mechanical power; actual compute is capped by the power limit' },
   },
 
   technologies: {

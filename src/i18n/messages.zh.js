@@ -30,6 +30,11 @@ export const MESSAGES_ZH = {
   'formula.legendE': '教育利用率',
   'formula.legendB': '组织增益',
   'formula.legendM': '模型负担',
+  'power.label': '动力',
+  'power.note': '动力上限 = 额定 {rated} × 出力 {output} × 能效 {efficiency} = {capacity}；基础算力 {base}',
+  'power.limited': '动力受限：先扩建动力设施或提高出力与能效',
+  'power.enough': '动力充足',
+  'power.none': '还没有可用动力',
   'ledger.aria': '资源与出售比例',
   'tokens.title': 'Token 库存',
   'tokens.tag': '拿去研究',
@@ -168,6 +173,11 @@ export const MESSAGES_ZH = {
           <p>每个里程碑会让旧的教育方式失效：研究完「除法」口传教学失效，研究完「方程组」学徒制失效，研究完「矩阵乘法」算术教习失效。失效时教育等级清零，E 回到 0.50，需要升级社会组织改用新一层的教育方式。进入机械作坊后，熟练学徒培养由机械操作培训接替。</p>
         </section>
         <section>
+          <h3>机械生产与动力</h3>
+          <p>机械作坊开放后，操作员的价格同时包含人和当前设备，工位容量与操作员分开购买；已有人员会保留并继续工作，不需要逐台补机器。教育随设备换代重新匹配。</p>
+          <p>离开手摇模式后启用独立动力：动力上限 = 额定动力 × 出力系数 × 能效，实际算力 = min(基础算力, 动力上限)。动力设施贡献累加，出力系数固定、不产生随机波动；扩动力能提高受限算力，多余动力不会凭空增加产出。</p>
+        </section>
+        <section>
           <h3>商店与设施</h3>
           <p>商店只卖当前社会组织的商品，升级后旧层商品退场，已买到的 B 类加成仍然有效。升级层级需要完成对应的主线里程碑并支付现金。商品按可购买优先排序，同类按人力、工位、教育、设施的顺序排列。</p>
           <p>B 类设施每座最多 5 级，每一级有独立的等级名和文案，升满后触发一个配套效果，包括研究成本折扣、层级升级折扣、教育商品折扣、商店涨价率降低或额外工位。卡片会显示下一级的等级文案、名字和满级效果。</p>
@@ -226,6 +236,7 @@ export const MESSAGES_ZH = {
   'short.eduDrop': '教育少降{n}',
 
   'shop.impactPrefix': '影响：',
+  'shop.effectPower': '额定动力 +{n} / 次',
   'shop.effectWorkers': '使 {factor} {name} +{n} / 次',
   'shop.effectWorkspace': '工位容量 +{n} / 次（Nmax = min(层级上限, 工位容量)）',
   'shop.effectEducation': '使 {factor} {name} +{n} 级（更接近 1）',

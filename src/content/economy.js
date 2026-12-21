@@ -19,4 +19,5 @@ export const FACTOR_INFO = {
   P: { key: 'P', name: '单人理论产能', desc: '每双手理论上每秒能产出多少 Token' },
   E: { key: 'E', name: '教育利用率', desc: '新技术真正被用上的比例，越接近 1 越好' },
   B: { key: 'B', name: '组织增益', desc: '工坊、制度和福利带来的协作加成' },
+  PWR: { key: 'PWR', name: '动力', desc: '机械时代额定动力，实际算力受动力上限约束' },
 };

@@ -149,6 +149,7 @@ const modelBurdenValEl = $('#model-burden-val');
 const modelNameEl = $('#model-name');
 const modelMetaEl = $('#model-meta');
 const nmxNoteEl = $('#nmx-note');
+const powerNoteEl = $('#power-note');
 const flowTpsEl = $('#flow-tps');
 const miniEls = {};
 for (const key of ['n', 'p', 'e', 'b', 'm', 'tps', 'nmax', 'tokens', 'cash', 'keep', 'income']) {
@@ -569,6 +570,7 @@ function describeShopEffect(item) {
   const effect = item.effect || {};
   const info = cfg.factorInfo[item.factor];
   const name = info?.name || item.factor;
+  if (effect.power) return t('shop.effectPower', { n: formatAmount(effect.power, LANG) });
   if (effect.workers) return t('shop.effectWorkers', { factor: item.factor, name, n: formatAmount(effect.workers, LANG) });
   if (effect.workspace) return t('shop.effectWorkspace', { n: formatAmount(effect.workspace, LANG) });
   if (effect.educationLevels) {
@@ -695,7 +697,7 @@ function renderShopCard(entry) {
 }
 
 // 商店排序：可购买的排在最上面；同类商品按人力、工位、教育、设施（组织、福利）的默认顺序排列。
-const SHOP_FACTOR_RANK = { N: 0, Nmax: 1, E: 2, B: 3 };
+const SHOP_FACTOR_RANK = { N: 0, Nmax: 1, E: 2, B: 3, PWR: 4 };
 let shopOrderSig = '';
 
 function sortShopCards() {
@@ -1398,6 +1400,25 @@ function renderHud() {
         price: formatAmount(rates.model.tokenPrice, LANG),
       }),
     );
+  }
+  if (powerNoteEl) {
+    const power = rates.power;
+    if (power && power.active) {
+      powerNoteEl.hidden = false;
+      const status = power.ratedPower <= 0 ? t('power.none') : power.limited ? t('power.limited') : t('power.enough');
+      setText(
+        powerNoteEl,
+        `${t('power.note', {
+          rated: formatAmount(power.ratedPower, LANG),
+          output: formatAmount(power.outputFactor, LANG),
+          efficiency: formatAmount(power.efficiency, LANG),
+          capacity: formatAmount(power.capacity, LANG),
+          base: formatAmount(power.baseCompute, LANG),
+        })} · ${status}`,
+      );
+    } else {
+      powerNoteEl.hidden = true;
+    }
   }
   const perSec = t('unit.perSec');
 

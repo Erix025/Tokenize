@@ -15,6 +15,7 @@ export { LEGACY_FACILITY_MIGRATION } from './legacy.js';
 export { DISCOVERY_NOTES, DISCOVERY_EVENTS } from './discoveries.js';
 export { MODELS, CONTRACTS } from './models.js';
 export { ERA_TRANSITIONS } from './transitions.js';
+export { POWER } from './power.js';
 
 import { ECONOMY, SPEED_OPTIONS, FACTOR_INFO } from './economy.js';
 import { STAGES, SUB_STAGES } from './stages.js';
@@ -25,6 +26,7 @@ import { LEGACY_FACILITY_MIGRATION } from './legacy.js';
 import { DISCOVERY_NOTES, DISCOVERY_EVENTS } from './discoveries.js';
 import { MODELS, CONTRACTS } from './models.js';
 import { ERA_TRANSITIONS } from './transitions.js';
+import { POWER } from './power.js';
 
 export const DEFAULT_CONFIG = Object.freeze({
   economy: ECONOMY,
@@ -41,6 +43,7 @@ export const DEFAULT_CONFIG = Object.freeze({
   models: MODELS,
   contracts: CONTRACTS,
   eraTransitions: ERA_TRANSITIONS,
+  power: POWER,
   saveVersion: SAVE_VERSION,
   saveKey: SAVE_KEY,
 });
