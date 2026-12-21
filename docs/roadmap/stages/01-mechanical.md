@@ -8,6 +8,12 @@
 
 Players start in a human computation workshop and delegate repetitive arithmetic to hand-cranked devices. Eventually they coordinate multiple machines on a shared drive. People operate, maintain and organize the machines. Human, animal, water and wind power are available. Steam and electricity come later.
 
+## 跨时代进程 / Cross-era progression
+
+从人工计算到机械研究、再到商店换代的共用机制与首个样板见[核心进程](../systems/core-progression.md)。本页继续细化机械加法器之后的完整机械时代玩法。
+
+See [core progression](../systems/core-progression.md) for the shared rules and first example from human computation through mechanical research to the shop upgrade. This page continues to specify the full mechanical era after the first adder.
+
 ## 待讨论 / Open questions
 
 - 动力不足时，玩家如何决定哪些机器运行？How do players allocate limited power among machines?
