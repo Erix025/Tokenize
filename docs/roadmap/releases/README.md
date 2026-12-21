@@ -12,4 +12,12 @@ Complete Stage 0, [Stage 1](../stages/01-mechanical.md) and the transition betwe
 
 The direction of the [core progression system](../systems/core-progression.md) (contracts, events, notes and era transitions) is agreed; v0.1.0 delivers its first complete example, while numerical values and event details remain open.
 
-版本编号与现有 v0.3 标记的关系待讨论。How this proposal relates to the existing v0.3 label remains open.
+v0.1.0 还需实现覆盖 Stage 0–1 的[可展开数值公式](../systems/formula-tree.md)，使玩家可逐层查看 TPS、算力与收入的计算来源。
+
+v0.1.0 also delivers the [expandable formula tree](../systems/formula-tree.md) for Stage 0–1, allowing players to explore the calculation of TPS, compute and revenue.
+
+## 版本口径 / Versioning
+
+主线版本从 v0.1.0 重新开始，旧 v0.3.0 社区原型编号不再作为后续发布序列。版本号与时代编号独立。v0.1.0 是首个正式发布目标，当前原型尚不代表该目标已完成；不改写历史提交或旧标签。
+
+Restart mainline versioning at v0.1.0; the old v0.3.0 community-prototype numbering no longer governs future releases. Version numbers and stage numbers are independent. v0.1.0 is the first formal release target, not a claim that the current prototype meets it; historical commits and old tags are not rewritten.

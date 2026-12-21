@@ -4,7 +4,7 @@
 
 > This is the maintainer's personal plan for the `main` branch — not a contract, and not a restriction on forks. The mainline keeps one coherent official story. If you have a different idea, fork it into your own storyline and submit it to the community gallery.
 
-## Current state (v0.3 · Community edition)
+## Current state (community prototype · toward v0.1.0)
 
 - Complete Stage 0 prototype, “The Age of Human Computation”: 5 sub-stages (0A–0E), 32 mainline nodes, 14 optional side tracks, 5 social tiers, 26 shop items
 - Local-first: pure front end, zero dependencies, progress saved in the browser; no cloud sync or backend
@@ -24,7 +24,9 @@
 
 ## Near-term plan
 
-### v0.3.x · Community setup
+Restart mainline versioning at v0.1.0. The first formal release targets Stage 0–1 and shared systems; see the [release plan](./roadmap/releases/README.md).
+
+### Community infrastructure and polish
 
 - [x] Remove cloud sync; local-only notebook saves
 - [x] GitHub Pages deploy and CI
@@ -34,6 +36,7 @@
 - [ ] Local save import/export for moving between browsers, sharing progress and bug reports
 - [ ] Mobile polish and keyboard/screen-reader accessibility
 - [ ] More reusable scratchpad and tier-scene illustration templates
+- [ ] [Expandable formula tree](./roadmap/systems/formula-tree.md) for exploring numerical results
 - [ ] More realistic player profiles and detailed balance reports in `npm run simulate`
 
 ### Continuing Stage 0
