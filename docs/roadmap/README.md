@@ -8,9 +8,9 @@ Releases describe what ships together. Stages describe how the game evolves. Lin
 
 | 目录 / Directory | 记录内容 / What to document |
 | --- | --- |
-| `releases/` | 每版的目标、范围、验收条件和设计链接。Goals, scope, acceptance criteria and design links for each release. |
-| `stages/` | 时代概览与各时代的技术边界、核心玩法、终局和过渡。An overview and each stage’s technology, gameplay, end goal and transition. |
-| `systems/` | 跨时代的存档、界面、性能与平衡规则。Shared rules for saves, UI, performance and balance. |
+| [版本 / Releases](releases/README.md) | 每版的目标、范围、验收条件和设计链接。Goals, scope, acceptance criteria and design links for each release. |
+| [时代 / Stages](stages/README.md) | 时代概览与各时代的技术边界、核心玩法、终局和过渡。An overview and each stage’s technology, gameplay, end goal and transition. |
+| [跨时代系统 / Shared systems](systems/README.md) | 跨时代的存档、界面、性能与平衡规则。Shared rules for saves, UI, performance and balance. |
 
 近期时代写清玩法和待定问题，远期时代先记录方向。相关设计确定后再创建对应文档。用 GitHub Issues 拆分任务，用 Milestones 归集版本。版本页引用设计和任务，进度只在 Issue 中维护。
 
