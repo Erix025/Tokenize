@@ -64,6 +64,9 @@ export const MESSAGES_EN = {
   'contract.title': 'Contract notice',
   'contract.ack': 'Acknowledged',
   'contract.modelInfo': 'Current model: {name} ({params}) · compute burden ÷{burden} · price {price} cash/Token',
+  'era.kicker': 'Era breakthrough',
+  'era.title': 'A new era',
+  'era.ack': 'Continue',
 
   'bench.aria': 'Calculator bench',
   'bench.mark': 'B',
@@ -85,7 +88,7 @@ export const MESSAGES_EN = {
   'complete.body':
     'From counting on fingers to human model inference, from one person to a whole human computation factory. Human output has hit its ceiling here.',
   'complete.next':
-    'Next era: to be expanded. You can keep saving Tokens and hiring hands; your drafts stay saved.',
+    'Stage 1 · The Age of Mechanical Computation is open: the research institute has expanded into mechanical awakening studies, while human computation keeps producing Token and cash.',
 
   'panel.close': 'Collapse ✕',
   'research.mark': 'R',
@@ -167,7 +170,7 @@ export const MESSAGES_EN = {
         <section>
           <h3>Education utilization E</h3>
           <p><code>E = 1 − 0.5 × 0.8^educationLevel</code>. Buying an education item gives +1 level; researching a new technology lowers it (normally −1 level, −2 for 0E mainline, never below 0). “Carry Rules” stops side-track research from lowering education, and “Result Reuse” reduces every future research drop by 1 level.</p>
-          <p>Each milestone makes an old teaching method expire: after “Division”, Oral Teaching expires; after “Systems of Equations”, Apprenticeship expires; after “Matrix Multiplication”, Arithmetic Tutor expires. When one expires, the education level resets to 0 and E returns to 0.50; upgrade your social tier to switch to the new teaching method. The top-tier Skilled Apprentice Training never expires.</p>
+          <p>Each milestone makes an old teaching method expire: after “Division”, Oral Teaching expires; after “Systems of Equations”, Apprenticeship expires; after “Matrix Multiplication”, Arithmetic Tutor expires. When one expires, the education level resets to 0 and E returns to 0.50; upgrade your social tier to switch to the new teaching method. Once the Mechanical Workshop opens, Mechanical Operation Training takes its place.</p>
         </section>
         <section>
           <h3>Shop and facilities</h3>
@@ -368,6 +371,7 @@ export const MESSAGES_EN = {
   'error.retired': 'Retired with the previous tier',
   'error.prereq': 'Prerequisites not met',
   'error.missingTechs': 'Mainline milestone not met',
+  'error.eraLocked': 'The new computing method is not open yet — connect the key notes of this era first',
 
   'work.kickerNext': 'Upcoming work · mainline step {step}',
   'work.kickerDone': 'Research complete · work changed · mainline step {step}',

@@ -9,9 +9,9 @@ export const EN_CONTENT = {
       blurb: 'No electricity, no steam engines. Just people, paper, pencils and ten fingers.',
     },
     1: {
-      label: 'Next era',
-      name: 'To be expanded',
-      blurb: 'Human output has hit its ceiling. What the next era computes with is up to future versions.',
+      label: 'Stage 1',
+      name: 'The Age of Mechanical Computation',
+      blurb: 'Put levers, gears and transmissions together to lift people out of repetitive hand calculation.',
     },
   },
 
@@ -21,6 +21,7 @@ export const EN_CONTENT = {
     '0C': { title: 'Age of Arithmetic', blurb: 'Four operations, fractions and decimals — faster and more accurate.' },
     '0D': { title: 'Age of Algebra', blurb: 'Use unknowns, equations and matrices to describe more complex relations.' },
     '0E': { title: 'Human Inference Workshop', blurb: 'Break matrix operations into a pipeline and run model inference by hand.' },
+    '1A': { title: 'Mechanical Awakening', blurb: 'Combine levers, gears and transmissions to build the first hand-cranked adder.' },
   },
 
   socialTiers: {
@@ -51,6 +52,12 @@ export const EN_CONTENT = {
       blurb: 'Multiple crews coordinate and split matrix operations into a chain of stations.',
       story:
         'Crews work side by side in one great workshop; tasks are split into small pieces and passed down the line station by station. Human computation reached its peak — and for the first time touched its own ceiling.',
+    },
+    6: {
+      name: 'Mechanical Workshop',
+      blurb: 'The first hand-cranked adder arrives, and the workshop starts trading hands for cranks and gears.',
+      story:
+        'The hand-cranked adder turns in the workshop. Someone works the crank, someone oils the gears, someone teaches new operators to read the scales. The old wooden tables remain — only now a machine sits beside them, doing some of the arithmetic for us.',
     },
   },
 
@@ -98,6 +105,13 @@ export const EN_CONTENT = {
     'contract-trial': {
       title: 'Trial Acceptance Notice',
       text: 'Trial run accepted. Formal 0.6B model weights have been delivered. Continue meeting the TPS requirement for inference delivery.',
+    },
+  },
+
+  eraTransitions: {
+    'transition-0-1': {
+      title: 'The One Who Connected the Discoveries',
+      text: 'An old artisan in the workshop sets levers, flowing water, turning millstones and endless repetition side by side: if gears could take over that repeated step, calculation would no longer rest entirely on human hands. The research institute expands to try building mechanical devices, while human computation keeps producing Token and cash.',
     },
   },
 
@@ -528,6 +542,83 @@ export const EN_CONTENT = {
         'Line up several sets of numbers and process them in a batch, saving repeated copying; every 5 calculators together give the whole group another efficiency boost.',
       sideNote: 'Batch computation: process in batches',
     },
+
+    // ---------- 1A ----------
+    'lever-mechanics': {
+      name: 'Levers and Fulcrums',
+      description: 'Rest a pole on a fulcrum and a light push lifts a heavy load. Strength can be borrowed — and so can arithmetic.',
+      scratchpad: {
+        title: 'Levers and Fulcrums',
+        caption: 'Find the fulcrum and a long pole magnifies a small force into a large one.',
+        data: { stations: ['Fulcrum', 'Pole', 'Load'], note: 'Small force × long arm = large force' },
+      },
+    },
+    'gear-teeth': {
+      name: 'Meshing Gears',
+      description: 'Two wheels bite tooth to tooth: when one turns, the other turns with it in proportion.',
+      scratchpad: {
+        title: 'Meshing Gears',
+        caption: 'Different tooth counts give different speeds — a big gear turns slowly, a small one turns fast.',
+        data: { stations: ['Big Gear', 'Mesh', 'Small Gear'], note: 'One turn of the big wheel turns the small one twice' },
+      },
+    },
+    'transmission-shaft': {
+      name: 'Transmission Shafts',
+      description: 'Carry rotation along a long shaft: one crank turn sets several workstations moving together.',
+      scratchpad: {
+        title: 'Transmission Shafts',
+        caption: 'One shaft links several gears so rotation travels from one room to the next.',
+        data: { stations: ['Crank', 'Shaft', 'Workstation'], note: 'One turn here drives a row of workstations' },
+      },
+    },
+    'belt-drive': {
+      name: 'Belt Drives',
+      description: 'Loop a belt around two wheels to pass rotation steadily across a longer distance.',
+      scratchpad: {
+        title: 'Belt Drives',
+        caption: 'The drive wheel pulls the belt taut and the driven wheel turns; a tighter belt slips less.',
+        data: { stations: ['Drive Wheel', 'Belt', 'Driven Wheel'], note: 'The belt carries rotation to distant workstations' },
+      },
+    },
+    'mechanical-digits': {
+      name: 'Mechanical Number Wheels',
+      description: 'Engrave digits on wheels so one notch advances one digit; now a machine can read decimal numbers.',
+      scratchpad: {
+        title: 'Mechanical Number Wheels',
+        caption: 'Each place has its own wheel; whichever notch it stops on is the digit it shows.',
+        data: { columns: ['Thousands', 'Hundreds', 'Tens', 'Ones'], expr: '3 thousands 0 hundreds 5 tens 2' },
+      },
+    },
+    'carry-mechanism': {
+      name: 'Carry Mechanism',
+      description: 'When a place reaches ten, a cam nudges the next wheel forward one notch — carrying no longer depends on memory.',
+      scratchpad: {
+        title: 'Carry Mechanism',
+        caption: 'When the ones wheel passes nine, it nudges the tens wheel forward one step.',
+        data: { note: 'Ones: 7 + 5 = 12 — write 2, nudge the tens wheel to carry 1' },
+      },
+    },
+    'precision-manufacturing': {
+      name: 'Precision Manufacturing',
+      description: 'Tooth spacing, axle diameter and graduation marks must fit exactly; accurate parts keep the machine from jamming.',
+      scratchpad: {
+        title: 'Precision Manufacturing',
+        caption: 'Measure every gear before it goes in; only matching parts fit the machine.',
+        data: {
+          lines: ['Tooth spacing checked ✓', 'Axle diameter checked ✓', 'Graduations checked ✓'],
+          note: 'Accurate parts keep the machine turning smoothly',
+        },
+      },
+    },
+    'hand-cranked-adder': {
+      name: 'Hand-Cranked Adder',
+      description: 'Turn the crank and the gears add two numbers place by place — the first machine that repeats arithmetic for people.',
+      scratchpad: {
+        title: 'Hand-Cranked Adder',
+        caption: 'One turn of the crank and the number wheels plus carry mechanism add the two numbers.',
+        data: { note: 'One crank turn carries through ones, tens and hundreds in order' },
+      },
+    },
   },
 
   shopItems: {
@@ -786,6 +877,27 @@ export const EN_CONTENT = {
         { name: 'Scheduler', text: 'Someone watches every crew’s progress and adds hands wherever work backs up.' },
         { name: 'Dedicated Floor Manager', text: 'One manager oversees scheduling, handoffs and sign-off so the factory runs like a single machine.' },
       ],
+    },
+    'crank-operator': {
+      tag: 'Workforce',
+      name: 'Crank Operator',
+      unit: 'people',
+      cta: 'Recruit',
+      description: 'An operator who can turn the crank, read the gears and oil the machine along the way.',
+    },
+    'adder-bench': {
+      tag: 'Workspace',
+      name: 'Adder Bench',
+      unit: 'levels',
+      cta: 'Add',
+      description: 'Line up hand-cranked adders and tool racks to seat more operators.',
+    },
+    'mechanical-training': {
+      tag: 'Education',
+      name: 'Mechanical Operation Training',
+      unit: 'levels',
+      cta: 'Train',
+      description: 'Teach operators about gears, cranks and daily upkeep so the new machines actually keep turning.',
     },
     'factory-support': {
       tag: 'Welfare',

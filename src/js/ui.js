@@ -26,6 +26,7 @@ import {
   findTech,
   syncDerived,
   getNotebookProgress,
+  techEra,
 } from './engine.js';
 import {
   LIBRARY_KEY,
@@ -217,6 +218,10 @@ const contractLayer = $('#contract-layer');
 const contractBodyEl = $('#contract-body');
 const contractCloseBtn = $('#contract-close');
 const contractOkBtn = $('#contract-ok');
+const transitionLayer = $('#transition-layer');
+const transitionBodyEl = $('#transition-body');
+const transitionCloseBtn = $('#transition-close');
+const transitionOkBtn = $('#transition-ok');
 let showGoneShop = false;
 
 // ---------- 视图切换（桌面右侧展开 / 手机 tab） ----------
@@ -461,11 +466,14 @@ function buildResearch() {
 
 function renderResearchMeta() {
   const mainTechs = cfg.technologies.filter((tech) => tech.kind === 'main');
-  const nextMain = mainTechs.find((tech) => !state.researchedIds.includes(tech.id)) || null;
+  const unresearchedMain = mainTechs.filter((tech) => !state.researchedIds.includes(tech.id));
+  // 时代跃迁后优先展示当前时代新开启的主线，未点满的旧时代主线在之后仍可继续
+  const sameEraMain = unresearchedMain.filter((tech) => techEra(tech) === state.stage);
+  const nextMain = sameEraMain[0] || unresearchedMain[0] || null;
   let prevMain = null;
   if (nextMain) {
     const idx = mainTechs.indexOf(nextMain);
-    if (idx > 0) prevMain = mainTechs[idx - 1];
+    prevMain = mainTechs.slice(0, idx).reverse().find((tech) => state.researchedIds.includes(tech.id)) || null;
   } else {
     prevMain = mainTechs[mainTechs.length - 1];
   }
@@ -1303,6 +1311,7 @@ function shortError(result) {
   if (result.resource === 'tokens') return t('error.tokens', { n: formatAmount(result.shortfall, LANG) });
   if (result.resource === 'workspace') return t('error.workspace', { n: formatAmount(result.shortfall, LANG) });
   if (result.resource === 'tier') return t('error.tier');
+  if (result.eraLocked) return t('error.eraLocked');
   if (result.maxed) return t('error.maxed');
   if (result.obsolete) return t('error.obsolete');
   if (result.locked) return t('error.locked');
@@ -1931,6 +1940,30 @@ function showContractFeedback(contracts) {
   openContractModal(contracts);
 }
 
+function openTransitionModal(records) {
+  const valid = (records || []).filter((record) => record && record.transition);
+  if (!valid.length) return;
+  transitionBodyEl.textContent = '';
+  for (const record of valid) {
+    const card = make('article', 'contract-card transition-card');
+    card.append(make('h4', 'contract-card-title', record.transition.title));
+    card.append(make('p', 'contract-card-text', record.transition.text));
+    transitionBodyEl.append(card);
+  }
+  transitionLayer.hidden = false;
+  transitionOkBtn.focus();
+}
+
+function closeTransitionModal() {
+  if (transitionLayer.hidden) return;
+  transitionLayer.hidden = true;
+}
+
+function showTransitionFeedback(transitions) {
+  if (!Array.isArray(transitions) || transitions.length === 0) return;
+  openTransitionModal(transitions);
+}
+
 // 有工作内容弹窗时把新札记嵌进弹窗正文；否则单独弹出发现札记弹窗。
 function showDiscoveryFeedback(noteIds, container = null) {
   const notes = discoveredNotes(noteIds);
@@ -2041,6 +2074,7 @@ function resetUiForStateChange() {
   closeWorkModal();
   closeDiscoveryModal();
   closeContractModal();
+  closeTransitionModal();
   lastScratchKey = '';
   renderedPersons = -1;
   lastBench = { n: -1, nmax: -1 };
@@ -2171,6 +2205,7 @@ function doClaim() {
   saveState('claim');
   showDiscoveryFeedback(result.newNotes);
   showContractFeedback(result.newContracts);
+  showTransitionFeedback(result.newTransitions);
 }
 
 function doResearch(techId, card) {
@@ -2191,6 +2226,7 @@ function doResearch(techId, card) {
     showDiscoveryFeedback(result.newNotes);
   }
   showContractFeedback(result.newContracts);
+  showTransitionFeedback(result.newTransitions);
   if (result.stageCompleted) {
     if (narrowQuery.matches) setView('bench');
     setTimeout(() => stageCompleteEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 250);
@@ -2213,6 +2249,7 @@ function doBuy(itemId, card) {
   saveState(`buy:${result.item.id}`);
   showDiscoveryFeedback(result.newNotes);
   showContractFeedback(result.newContracts);
+  showTransitionFeedback(result.newTransitions);
 }
 
 function doUpgradeTier() {
@@ -2226,6 +2263,7 @@ function doUpgradeTier() {
   saveState(`tier:${result.tier.tier}`);
   openTierModal(result.tier, result.newNotes);
   showContractFeedback(result.newContracts);
+  showTransitionFeedback(result.newTransitions);
 }
 
 function applySaleRatio(ratio, announce = false, event = null) {
@@ -2455,10 +2493,16 @@ contractOkBtn.addEventListener('click', closeContractModal);
 contractLayer.addEventListener('click', (event) => {
   if (event.target === contractLayer) closeContractModal();
 });
+transitionCloseBtn.addEventListener('click', closeTransitionModal);
+transitionOkBtn.addEventListener('click', closeTransitionModal);
+transitionLayer.addEventListener('click', (event) => {
+  if (event.target === transitionLayer) closeTransitionModal();
+});
 
 document.addEventListener('keydown', (event) => {
   if (event.key !== 'Escape') return;
-  if (!contractLayer.hidden) closeContractModal();
+  if (!transitionLayer.hidden) closeTransitionModal();
+  else if (!contractLayer.hidden) closeContractModal();
   else if (!discoveryLayer.hidden) closeDiscoveryModal();
   else if (!workLayer.hidden) closeWorkModal();
   else if (!helpLayer.hidden) closeHelpModal();

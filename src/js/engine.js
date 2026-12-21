@@ -58,7 +58,44 @@ export function createInitialState(cfg = DEFAULT_CONFIG) {
     triggeredEventIds: [],
     activeModelId: cfg.models?.[0]?.id || 'model-trial',
     triggeredContractIds: [],
+    triggeredTransitionIds: [],
   };
+}
+
+// ---------- 时代跃迁 ----------
+
+export function techEra(tech) {
+  const match = /^(\d+)/.exec(String(tech?.stage || ''));
+  return match ? Number(match[1]) : 0;
+}
+
+export function evaluateTransitions(state, cfg = DEFAULT_CONFIG) {
+  if (!Array.isArray(state.triggeredTransitionIds)) state.triggeredTransitionIds = [];
+  const triggered = [];
+  for (const transition of cfg.eraTransitions || []) {
+    if (!transition || !transition.id) continue;
+    if (state.triggeredTransitionIds.includes(transition.id)) continue;
+    const fromStage = transition.fromStage ?? 0;
+    const toStage = transition.toStage ?? fromStage + 1;
+    if (state.stage < fromStage) continue;
+    if (state.stage >= toStage) {
+      // 旧存档已经处于更高阶段：只补记标记，不重复弹出突破奖励
+      state.triggeredTransitionIds.push(transition.id);
+      continue;
+    }
+    if (state.stage !== fromStage) continue;
+    const era = transition.requiresEra ?? fromStage;
+    if (!isKeyNotebookComplete(state, cfg, era)) continue;
+    state.stage = Math.max(state.stage, toStage);
+    state.triggeredTransitionIds.push(transition.id);
+    triggered.push({ id: transition.id, transition });
+  }
+  return { transitions: triggered };
+}
+
+export function isMechanicalShopUnlocked(state, cfg = DEFAULT_CONFIG) {
+  const tech = (cfg.technologies || []).find((entry) => entry.unlocksMechanicalShop);
+  return Boolean(tech && state.researchedIds.includes(tech.id));
 }
 
 // ---------- 模型、计算负担与外星合同 ----------
@@ -368,10 +405,13 @@ export function claimFirstHands(state, cfg = DEFAULT_CONFIG) {
   syncDerived(state, cfg);
   const discoveries = evaluateEvents(state, cfg);
   const contractResult = evaluateContracts(state, cfg);
+  const transitionResult = evaluateTransitions(state, cfg);
   return ok('0 元领取了第一双手！从掰手指开始，自动生产 Token。', {
     newEvents: discoveries.events,
     newNotes: discoveries.notes,
     newContracts: contractResult.contracts,
+    newTransitions: transitionResult.transitions,
+    stageCompleted: transitionResult.transitions.some(({ transition }) => (transition.toStage ?? 0) >= 1),
   });
 }
 
@@ -563,6 +603,7 @@ export function buyShopItem(state, itemId, cfg = DEFAULT_CONFIG) {
   syncDerived(state, cfg);
   const discoveries = evaluateEvents(state, cfg);
   const contractResult = evaluateContracts(state, cfg);
+  const transitionResult = evaluateTransitions(state, cfg);
   const after = computeFactors(state, cfg);
   const capacity = computeCapacity(state, cfg);
 
@@ -583,6 +624,8 @@ export function buyShopItem(state, itemId, cfg = DEFAULT_CONFIG) {
     newEvents: discoveries.events,
     newNotes: discoveries.notes,
     newContracts: contractResult.contracts,
+    newTransitions: transitionResult.transitions,
+    stageCompleted: transitionResult.transitions.some(({ transition }) => (transition.toStage ?? 0) >= 1),
   });
 }
 
@@ -653,6 +696,7 @@ export function upgradeSocialTier(state, cfg = DEFAULT_CONFIG) {
   syncDerived(state, cfg);
   const discoveries = evaluateEvents(state, cfg);
   const contractResult = evaluateContracts(state, cfg);
+  const transitionResult = evaluateTransitions(state, cfg);
   const afterCap = computeCapacity(state, cfg);
 
   return ok(
@@ -665,6 +709,8 @@ export function upgradeSocialTier(state, cfg = DEFAULT_CONFIG) {
       newEvents: discoveries.events,
       newNotes: discoveries.notes,
       newContracts: contractResult.contracts,
+      newTransitions: transitionResult.transitions,
+      stageCompleted: transitionResult.transitions.some(({ transition }) => (transition.toStage ?? 0) >= 1),
     },
   );
 }
@@ -679,13 +725,16 @@ export function getTechStatus(state, tech, cfg = DEFAULT_CONFIG) {
   const cost = getTechCost(state, tech, cfg);
   const progress = researched ? 1 : cost > 0 ? clamp(state.tokens / cost, 0, 1) : 1;
   const affordable = state.tokens + cfg.economy.epsilon >= cost;
+  const eraLocked = techEra(tech) > state.stage;
   let status = 'available';
   if (researched) status = 'researched';
+  else if (eraLocked) status = 'locked';
   else if (missingPrerequisites.length > 0) status = 'locked';
   return {
     status,
     researched,
     locked: status === 'locked',
+    eraLocked,
     available: status === 'available',
     affordable,
     shortfall: Math.max(0, cost - state.tokens),
@@ -702,6 +751,10 @@ export function researchTech(state, techId, cfg = DEFAULT_CONFIG) {
 
   if (state.researchedIds.includes(techId)) {
     return fail(`「${tech.name}」已经研究过了，不用重复研究。`, { code: 'already-researched' });
+  }
+
+  if (techEra(tech) > state.stage) {
+    return fail('新的计算方式尚未开启：先串联当前时代的关键札记。', { eraLocked: true });
   }
 
   const missing = (tech.prerequisites || []).filter((id) => !state.researchedIds.includes(id));
@@ -737,6 +790,7 @@ export function researchTech(state, techId, cfg = DEFAULT_CONFIG) {
   syncDerived(state, cfg);
   const discoveries = evaluateEvents(state, cfg);
   const contractResult = evaluateContracts(state, cfg);
+  const transitionResult = evaluateTransitions(state, cfg);
   const after = computeFactors(state, cfg);
 
   let message = `研究完成「${tech.name}」：P 单人理论产能 ${formatFactor('P', before.P)} → ${formatFactor('P', after.P)}`;
@@ -763,11 +817,12 @@ export function researchTech(state, techId, cfg = DEFAULT_CONFIG) {
     educationExpired: expiredEducation.length > 0,
     expiredEducationIds: expiredEducation.map((item) => item.id),
     changedFactors: diffFactors(before, after),
-    stageCompleted: false,
+    stageCompleted: transitionResult.transitions.some(({ transition }) => (transition.toStage ?? 0) >= 1),
     mainlineCompleted: Boolean(tech.completesStage),
     newEvents: discoveries.events,
     newNotes: discoveries.notes,
     newContracts: contractResult.contracts,
+    newTransitions: transitionResult.transitions,
   });
 }
 
@@ -867,6 +922,7 @@ export function sanitizeState(src, cfg = DEFAULT_CONFIG) {
     triggeredEventIds: [],
     activeModelId: cfg.models?.[0]?.id || 'model-trial',
     triggeredContractIds: [],
+    triggeredTransitionIds: [],
   };
 
   const validTechIds = new Set(cfg.technologies.map((tech) => tech.id));
@@ -968,9 +1024,21 @@ export function sanitizeState(src, cfg = DEFAULT_CONFIG) {
     }
   }
 
+  const validTransitionIds = new Set((cfg.eraTransitions || []).map((transition) => transition.id));
+  const seenTransitions = new Set();
+  if (Array.isArray(input.triggeredTransitionIds)) {
+    for (const id of input.triggeredTransitionIds) {
+      if (typeof id === 'string' && validTransitionIds.has(id) && !seenTransitions.has(id)) {
+        state.triggeredTransitionIds.push(id);
+        seenTransitions.add(id);
+      }
+    }
+  }
+
   syncDerived(state, cfg);
   evaluateEvents(state, cfg);
   evaluateContracts(state, cfg);
+  evaluateTransitions(state, cfg);
   return state;
 }
 

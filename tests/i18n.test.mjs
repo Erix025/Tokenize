@@ -13,6 +13,7 @@ import {
   DISCOVERY_NOTES,
   MODELS,
   CONTRACTS,
+  ERA_TRANSITIONS,
   localizedConfig,
   CONTENT_LANGUAGES,
 } from '../src/content/index.js';
@@ -158,6 +159,13 @@ test('英文内容覆盖层：每个内容条目和文本字段都有英文，�
     assert.ok(contract.title?.trim() && contract.text?.trim(), `合同 ${contract.id} 缺少中文 title/text`);
     const en = EN_CONTENT.contracts?.[contract.id];
     assert.ok(en?.title?.trim() && en?.text?.trim(), `合同 ${contract.id} 缺少英文 title/text`);
+  }
+
+  assert.deepEqual(Object.keys(EN_CONTENT.eraTransitions || {}).sort(), ERA_TRANSITIONS.map((t) => t.id).sort());
+  for (const transition of ERA_TRANSITIONS) {
+    assert.ok(transition.title?.trim() && transition.text?.trim(), `跃迁 ${transition.id} 缺少中文 title/text`);
+    const en = EN_CONTENT.eraTransitions?.[transition.id];
+    assert.ok(en?.title?.trim() && en?.text?.trim(), `跃迁 ${transition.id} 缺少英文 title/text`);
   }
 
   // 能力因子
