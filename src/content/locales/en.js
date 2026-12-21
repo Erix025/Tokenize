@@ -54,6 +54,21 @@ export const EN_CONTENT = {
     },
   },
 
+  discoveryNotes: {
+    'note-one-to-one': {
+      title: 'Notches and Sheep',
+      text: 'One sheep for one notch. You do not need the total — the counts still line up one to one.',
+    },
+    'note-fire-pit': {
+      title: 'Firelight and Shadows',
+      text: 'A fresh log goes on the fire pit. Shadows sway on the wall, and the work in everyone’s hands gets a little brighter.',
+    },
+    'note-hand-at-limit': {
+      title: 'The Limit of Repetition',
+      text: 'The same single step, done ten thousand times by one person. Hands ache, lamps go out, yet the answer keeps waiting to be worked out again and again.',
+    },
+  },
+
   factorInfo: {
     N: { name: 'Hands', desc: 'Calculators actually at work' },
     Nmax: { name: 'Worker cap', desc: 'Maximum people allowed by the current social tier and workspaces' },

@@ -25,6 +25,7 @@ import {
   sanitizeState,
   findTech,
   syncDerived,
+  getNotebookProgress,
 } from './engine.js';
 import {
   LIBRARY_KEY,
@@ -48,6 +49,7 @@ const LANG = detectLang();
 const cfg = localizedConfig(LANG);
 const t = (key, params) => translate(LANG, key, params);
 const listSep = t('list.sep');
+const noteById = new Map((cfg.discoveryNotes || []).map((note) => [note.id, note]));
 const FACTOR_KEYS = ['N', 'P', 'E', 'B'];
 const MAX_VISUAL_WORKERS = 10;
 const CARD_RENDER_INTERVAL = 300;
@@ -202,6 +204,12 @@ const workTitleEl = $('#work-title');
 const workBodyEl = $('#work-body');
 const workCloseBtn = $('#work-close');
 const workOkBtn = $('#work-ok');
+const notesProgressEl = $('#notes-progress');
+const notesListEl = $('#notes-list');
+const discoveryLayer = $('#discovery-layer');
+const discoveryBodyEl = $('#discovery-body');
+const discoveryCloseBtn = $('#discovery-close');
+const discoveryOkBtn = $('#discovery-ok');
 let showGoneShop = false;
 
 // ---------- 视图切换（桌面右侧展开 / 手机 tab） ----------
@@ -212,6 +220,7 @@ const VIEW_TABS = [
   { view: 'research', label: t('tab.research'), mobile: true, desktop: true },
   { view: 'shop', label: t('tab.shop'), mobile: true, desktop: true },
   { view: 'notebook', label: t('tab.notebook'), mobile: true, desktop: true },
+  { view: 'notes', label: t('tab.notes'), mobile: true, desktop: true },
   { view: 'journey', label: t('tab.journey'), mobile: true, desktop: true },
 ];
 
@@ -242,6 +251,7 @@ function setView(view) {
   const panel = $(`.view[data-view="${view}"]`);
   if (panel) panel.scrollTop = 0;
   if (view === 'notebook') renderNotebook();
+  if (view === 'notes') renderNotes();
   if (view === 'journey') renderJourney();
 }
 
@@ -1778,7 +1788,99 @@ function renderCards() {
   renderTierTrack();
   renderShopVisibility();
   sortShopCards();
+  if (activeView === 'notes') renderNotes();
   if (activeView === 'journey') renderJourney();
+}
+
+// ---------- 发现札记与事件反馈 ----------
+
+function buildNoteCard(note, discovered) {
+  const card = make(
+    'article',
+    `note-card${discovered ? ' is-found' : ' is-locked'}${note.key ? ' is-key' : ''}`,
+  );
+  card.dataset.noteId = note.id;
+  const head = make('div', 'note-head');
+  head.append(make('h4', 'note-title', discovered ? note.title : t('notes.lockedTitle')));
+  if (note.key) head.append(make('span', 'note-key-badge', t('notes.keyBadge')));
+  card.append(head);
+  card.append(make('p', 'note-text', discovered ? note.text : t('notes.lockedHint')));
+  return card;
+}
+
+function discoveredNotes(noteIds) {
+  const ids = Array.isArray(noteIds) ? noteIds : [];
+  return ids.map((id) => noteById.get(id)).filter(Boolean);
+}
+
+function renderNotes() {
+  if (!notesProgressEl || !notesListEl) return;
+  notesProgressEl.textContent = '';
+  notesListEl.textContent = '';
+  const allNotes = cfg.discoveryNotes || [];
+  if (allNotes.length === 0) {
+    notesProgressEl.append(make('p', 'notes-empty', t('notes.empty')));
+    return;
+  }
+  const progress = getNotebookProgress(state, cfg);
+  notesProgressEl.append(
+    make('span', 'goal-chip', t('notes.progress', { found: progress.found, total: progress.total })),
+  );
+  notesProgressEl.append(
+    make('span', 'goal-chip', t('notes.keyProgress', { found: progress.keyFound, total: progress.keyTotal })),
+  );
+  if (progress.keyComplete) {
+    notesProgressEl.append(make('span', 'goal-chip notes-complete-chip', t('notes.keyComplete')));
+  }
+
+  const eras = [...new Set(allNotes.map((note) => note.era ?? 0))];
+  for (const era of eras) {
+    const stage = cfg.stages.find((entry) => entry.id === era);
+    const group = make('section', 'note-group');
+    group.append(
+      make(
+        'h3',
+        'note-group-title',
+        stage ? t('stage.labelCurrent', { label: stage.label, name: stage.name }) : String(era),
+      ),
+    );
+    const grid = make('div', 'note-grid');
+    for (const note of allNotes.filter((entry) => (entry.era ?? 0) === era)) {
+      grid.append(buildNoteCard(note, state.discoveredNoteIds.includes(note.id)));
+    }
+    group.append(grid);
+    notesListEl.append(group);
+  }
+}
+
+function openDiscoveryModal(noteIds) {
+  const notes = discoveredNotes(noteIds);
+  if (!notes.length) return;
+  discoveryBodyEl.textContent = '';
+  const grid = make('div', 'note-grid note-grid-modal');
+  for (const note of notes) grid.append(buildNoteCard(note, true));
+  discoveryBodyEl.append(grid);
+  discoveryLayer.hidden = false;
+  discoveryOkBtn.focus();
+}
+
+function closeDiscoveryModal() {
+  if (discoveryLayer.hidden) return;
+  discoveryLayer.hidden = true;
+}
+
+// 有工作内容弹窗时把新札记嵌进弹窗正文；否则单独弹出发现札记弹窗。
+function showDiscoveryFeedback(noteIds, container = null) {
+  const notes = discoveredNotes(noteIds);
+  if (!notes.length) return;
+  if (container) {
+    const block = make('section', 'discovery-inline');
+    block.append(make('h4', 'discovery-inline-title', t('discovery.inlineTitle')));
+    for (const note of notes) block.append(buildNoteCard(note, true));
+    container.append(block);
+    return;
+  }
+  openDiscoveryModal(noteIds);
 }
 
 function renderShopVisibility() {
@@ -1875,6 +1977,7 @@ function resetUiForStateChange() {
   lastFrontierSig = '';
   closeScratchpad();
   closeWorkModal();
+  closeDiscoveryModal();
   lastScratchKey = '';
   renderedPersons = -1;
   lastBench = { n: -1, nmax: -1 };
@@ -1942,6 +2045,7 @@ function openWorkModal(tech, { mode = 'journey', result = null } = {}) {
     const detail = buildResearchDetail(result);
     if (detail) workBodyEl.append(make('p', 'work-detail', detail));
     if (effects.length) workBodyEl.append(make('p', 'work-meta', `${t('work.effectPrefix')}${effects.join(' · ')}`));
+    showDiscoveryFeedback(result?.newNotes, workBodyEl);
   } else {
     setText(
       workKickerEl,
@@ -1965,7 +2069,7 @@ function closeWorkModal() {
   workLayer.hidden = true;
 }
 
-function openTierModal(tier) {
+function openTierModal(tier, newNotes = []) {
   workBodyEl.textContent = '';
   setText(workKickerEl, t('work.tierKicker', { id: tier.id }));
   setText(workTitleEl, tier.name);
@@ -1975,6 +2079,7 @@ function openTierModal(tier) {
   const items = cfg.shopItems.filter((item) => item.tier === tier.tier).map((item) => item.name);
   const meta = make('p', 'work-meta', t('work.tierMeta', { cap: tier.tierCapacity, items: items.join(listSep) }));
   workBodyEl.append(visual, story, meta);
+  showDiscoveryFeedback(newNotes, workBodyEl);
   workLayer.hidden = false;
   workOkBtn.focus();
 }
@@ -2001,6 +2106,7 @@ function doClaim() {
   flashFactors(before, computeFactors(state, cfg));
   showToast(t('toast.claimed'), 'ok');
   saveState('claim');
+  showDiscoveryFeedback(result.newNotes);
 }
 
 function doResearch(techId, card) {
@@ -2018,6 +2124,7 @@ function doResearch(techId, card) {
     openWorkModal(result.tech, { mode: 'researched', result });
   } else {
     showToast(t('toast.researched', { name: result.tech.name }), 'ok');
+    showDiscoveryFeedback(result.newNotes);
   }
   if (result.stageCompleted) {
     if (narrowQuery.matches) setView('bench');
@@ -2039,6 +2146,7 @@ function doBuy(itemId, card) {
   if (Array.isArray(result.item.levels)) showToast(t('toast.levelUp', { name: result.item.name, level: count }), 'ok');
   else showToast(t('toast.bought', { name: result.item.name }), 'ok');
   saveState(`buy:${result.item.id}`);
+  showDiscoveryFeedback(result.newNotes);
 }
 
 function doUpgradeTier() {
@@ -2050,7 +2158,7 @@ function doUpgradeTier() {
   }
   renderAll();
   saveState(`tier:${result.tier.tier}`);
-  openTierModal(result.tier);
+  openTierModal(result.tier, result.newNotes);
 }
 
 function applySaleRatio(ratio, announce = false, event = null) {
@@ -2270,10 +2378,16 @@ workOkBtn.addEventListener('click', closeWorkModal);
 workLayer.addEventListener('click', (event) => {
   if (event.target === workLayer) closeWorkModal();
 });
+discoveryCloseBtn.addEventListener('click', closeDiscoveryModal);
+discoveryOkBtn.addEventListener('click', closeDiscoveryModal);
+discoveryLayer.addEventListener('click', (event) => {
+  if (event.target === discoveryLayer) closeDiscoveryModal();
+});
 
 document.addEventListener('keydown', (event) => {
   if (event.key !== 'Escape') return;
-  if (!workLayer.hidden) closeWorkModal();
+  if (!discoveryLayer.hidden) closeDiscoveryModal();
+  else if (!workLayer.hidden) closeWorkModal();
   else if (!helpLayer.hidden) closeHelpModal();
   else if (!resetLayer.hidden) closeConfirm();
   else if (scratchOpen) closeScratchpad();

@@ -10,6 +10,7 @@ import {
   SUB_STAGES,
   STAGES,
   FACTOR_INFO,
+  DISCOVERY_NOTES,
   localizedConfig,
   CONTENT_LANGUAGES,
 } from '../src/content/index.js';
@@ -134,6 +135,14 @@ test('英文内容覆盖层：每个内容条目和文本字段都有英文，�
     assert.ok(EN_CONTENT.socialTiers[tier.tier]?.name, `层级 ${tier.tier} 缺少英文 name`);
     assert.ok(EN_CONTENT.socialTiers[tier.tier]?.blurb, `层级 ${tier.tier} 缺少英文 blurb`);
     if (tier.story) assert.ok(EN_CONTENT.socialTiers[tier.tier]?.story, `层级 ${tier.tier} 缺少英文 story`);
+  }
+
+  // 发现札记
+  assert.deepEqual(Object.keys(EN_CONTENT.discoveryNotes || {}).sort(), DISCOVERY_NOTES.map((n) => n.id).sort());
+  for (const note of DISCOVERY_NOTES) {
+    assert.ok(note.title?.trim() && note.text?.trim(), `札记 ${note.id} 缺少中文 title/text`);
+    const en = EN_CONTENT.discoveryNotes?.[note.id];
+    assert.ok(en?.title?.trim() && en?.text?.trim(), `札记 ${note.id} 缺少英文 title/text`);
   }
 
   // 能力因子

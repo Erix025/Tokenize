@@ -54,7 +54,68 @@ export function createInitialState(cfg = DEFAULT_CONFIG) {
     stage: 0,
     socialTier: 1,
     workspaceCapacity: cfg.economy.baseWorkspaceCapacity,
+    discoveredNoteIds: [],
+    triggeredEventIds: [],
   };
+}
+
+// ---------- 发现事件与札记 ----------
+
+function eventTriggerMet(state, trigger) {
+  if (!trigger || typeof trigger !== 'object') return false;
+  if (trigger.type === 'claim') return state.firstHandsClaimed === true;
+  if (trigger.type === 'research') return state.researchedIds.includes(trigger.techId);
+  if (trigger.type === 'purchase') {
+    return (state.purchasedCounts?.[trigger.itemId] || 0) >= (trigger.count || 1);
+  }
+  if (trigger.type === 'tier') return state.socialTier >= (trigger.tier || 1);
+  return false;
+}
+
+// 按当前进度评估一次性事件：已触发的不再重复，新札记写入 state。
+export function evaluateEvents(state, cfg = DEFAULT_CONFIG) {
+  if (!Array.isArray(state.triggeredEventIds)) state.triggeredEventIds = [];
+  if (!Array.isArray(state.discoveredNoteIds)) state.discoveredNoteIds = [];
+  const events = [];
+  const notes = [];
+  for (const event of cfg.discoveryEvents || []) {
+    if (!event || !event.id) continue;
+    if (state.triggeredEventIds.includes(event.id)) continue;
+    if (!eventTriggerMet(state, event.trigger)) continue;
+    state.triggeredEventIds.push(event.id);
+    const granted = [];
+    for (const noteId of event.notes || []) {
+      if (!state.discoveredNoteIds.includes(noteId)) {
+        state.discoveredNoteIds.push(noteId);
+        granted.push(noteId);
+        notes.push(noteId);
+      }
+    }
+    events.push({ id: event.id, notes: granted });
+  }
+  return { events, notes };
+}
+
+// 札记进度：可按时代筛选；关键札记集齐时 keyComplete 为 true，供后续时代进程读取。
+export function getNotebookProgress(state, cfg = DEFAULT_CONFIG, options = {}) {
+  const allNotes = cfg.discoveryNotes || [];
+  const notes =
+    options.era === undefined ? allNotes : allNotes.filter((note) => note.era === options.era);
+  const keyNotes = notes.filter((note) => note.key);
+  const discovered = new Set(Array.isArray(state.discoveredNoteIds) ? state.discoveredNoteIds : []);
+  const found = notes.filter((note) => discovered.has(note.id)).length;
+  const keyFound = keyNotes.filter((note) => discovered.has(note.id)).length;
+  return {
+    total: notes.length,
+    found,
+    keyTotal: keyNotes.length,
+    keyFound,
+    keyComplete: keyNotes.length > 0 && keyFound === keyNotes.length,
+  };
+}
+
+export function isKeyNotebookComplete(state, cfg = DEFAULT_CONFIG, era) {
+  return getNotebookProgress(state, cfg, era === undefined ? {} : { era }).keyComplete;
 }
 
 function accumulateModifiers(mods, effect) {
@@ -250,7 +311,11 @@ export function claimFirstHands(state, cfg = DEFAULT_CONFIG) {
   }
   state.firstHandsClaimed = true;
   syncDerived(state, cfg);
-  return ok('0 元领取了第一双手！从掰手指开始，自动生产 Token。');
+  const discoveries = evaluateEvents(state, cfg);
+  return ok('0 元领取了第一双手！从掰手指开始，自动生产 Token。', {
+    newEvents: discoveries.events,
+    newNotes: discoveries.notes,
+  });
 }
 
 // ---------- 商店 ----------
@@ -439,6 +504,7 @@ export function buyShopItem(state, itemId, cfg = DEFAULT_CONFIG) {
     state.educationLevel = Math.max(0, state.educationLevel + item.effect.educationLevels);
   }
   syncDerived(state, cfg);
+  const discoveries = evaluateEvents(state, cfg);
   const after = computeFactors(state, cfg);
   const capacity = computeCapacity(state, cfg);
 
@@ -456,6 +522,8 @@ export function buyShopItem(state, itemId, cfg = DEFAULT_CONFIG) {
     to: preview.to,
     changedFactors: diffFactors(preview.before, after),
     capacity,
+    newEvents: discoveries.events,
+    newNotes: discoveries.notes,
   });
 }
 
@@ -524,6 +592,7 @@ export function upgradeSocialTier(state, cfg = DEFAULT_CONFIG) {
   state.cash = Math.max(0, state.cash - info.cost);
   state.socialTier = nextTier.tier;
   syncDerived(state, cfg);
+  const discoveries = evaluateEvents(state, cfg);
   const afterCap = computeCapacity(state, cfg);
 
   return ok(
@@ -533,6 +602,8 @@ export function upgradeSocialTier(state, cfg = DEFAULT_CONFIG) {
       beforeTierCap: beforeCap.tierCap,
       afterTierCap: afterCap.tierCap,
       capacity: afterCap,
+      newEvents: discoveries.events,
+      newNotes: discoveries.notes,
     },
   );
 }
@@ -606,6 +677,7 @@ export function researchTech(state, techId, cfg = DEFAULT_CONFIG) {
     state.stage = Math.max(state.stage, tech.nextStage ?? 1);
   }
   syncDerived(state, cfg);
+  const discoveries = evaluateEvents(state, cfg);
   const after = computeFactors(state, cfg);
 
   let message = `研究完成「${tech.name}」：P 单人理论产能 ${formatFactor('P', before.P)} → ${formatFactor('P', after.P)}`;
@@ -633,6 +705,8 @@ export function researchTech(state, techId, cfg = DEFAULT_CONFIG) {
     expiredEducationIds: expiredEducation.map((item) => item.id),
     changedFactors: diffFactors(before, after),
     stageCompleted: Boolean(tech.completesStage),
+    newEvents: discoveries.events,
+    newNotes: discoveries.notes,
   });
 }
 
@@ -728,6 +802,8 @@ export function sanitizeState(src, cfg = DEFAULT_CONFIG) {
     stage: Number.isInteger(input.stage) && input.stage >= 0 ? input.stage : 0,
     researchedIds: [],
     purchasedCounts: {},
+    discoveredNoteIds: [],
+    triggeredEventIds: [],
   };
 
   const validTechIds = new Set(cfg.technologies.map((tech) => tech.id));
@@ -796,7 +872,30 @@ export function sanitizeState(src, cfg = DEFAULT_CONFIG) {
   }
   state.stage = Math.min(state.stage, 999);
 
+  // 旧存档没有札记字段时默认为空，并按已完成进度补触发事件，避免卡死
+  const validNoteIds = new Set((cfg.discoveryNotes || []).map((note) => note.id));
+  const validEventIds = new Set((cfg.discoveryEvents || []).map((event) => event.id));
+  const seenNotes = new Set();
+  if (Array.isArray(input.discoveredNoteIds)) {
+    for (const id of input.discoveredNoteIds) {
+      if (typeof id === 'string' && validNoteIds.has(id) && !seenNotes.has(id)) {
+        state.discoveredNoteIds.push(id);
+        seenNotes.add(id);
+      }
+    }
+  }
+  const seenEvents = new Set();
+  if (Array.isArray(input.triggeredEventIds)) {
+    for (const id of input.triggeredEventIds) {
+      if (typeof id === 'string' && validEventIds.has(id) && !seenEvents.has(id)) {
+        state.triggeredEventIds.push(id);
+        seenEvents.add(id);
+      }
+    }
+  }
+
   syncDerived(state, cfg);
+  evaluateEvents(state, cfg);
   return state;
 }
 

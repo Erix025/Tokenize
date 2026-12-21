@@ -41,6 +41,9 @@ import {
   findTech,
   findShopItem,
   syncDerived,
+  evaluateEvents,
+  getNotebookProgress,
+  isKeyNotebookComplete,
 } from '../src/js/engine.js';
 
 function started(overrides = {}) {
@@ -1344,4 +1347,119 @@ test('配置驱动：科技、商品、社会层级数据完整；新增条目�
   assert.ok(Math.abs(preview.to - 1.5) < 1e-9);
   assert.equal(buyShopItem(state, 'test-club', cfg).ok, true);
   assert.ok(Math.abs(computeFactors(state, cfg).B - 1.5) < 1e-9);
+});
+
+
+test('事件与札记：研究、购买、层级与领取触发一次性事件，进度可读且去重', () => {
+  const cfg = {
+    ...DEFAULT_CONFIG,
+    discoveryNotes: [
+      { id: 'n-research', era: 0, key: true, title: '研究观察', text: '完成研究后看到的现象。' },
+      { id: 'n-purchase', era: 0, key: false, title: '购买观察', text: '购买设施后看到的现象。' },
+      { id: 'n-tier', era: 0, key: false, title: '层级观察', text: '升级组织后看到的现象。' },
+      { id: 'n-era1', era: 1, key: true, title: '下一时代', text: '后续时代的札记。' },
+    ],
+    discoveryEvents: [
+      { id: 'e-claim', trigger: { type: 'claim' }, notes: [] },
+      { id: 'e-research', trigger: { type: 'research', techId: 'one-to-one' }, notes: ['n-research'] },
+      { id: 'e-purchase', trigger: { type: 'purchase', itemId: 'fire-pit', count: 2 }, notes: ['n-purchase'] },
+      { id: 'e-tier', trigger: { type: 'tier', tier: 2 }, notes: ['n-tier'] },
+    ],
+  };
+  const state = createInitialState(cfg);
+  assert.deepEqual(state.discoveredNoteIds, []);
+  assert.deepEqual(state.triggeredEventIds, []);
+
+  // 领取第一双手触发 claim 事件；重复调用不再触发
+  const claimed = claimFirstHands(state, cfg);
+  assert.equal(claimed.ok, true);
+  assert.deepEqual(claimed.newEvents.map((e) => e.id), ['e-claim']);
+  assert.deepEqual(claimed.newNotes, []);
+  assert.equal(evaluateEvents(state, cfg).events.length, 0);
+
+  // 研究触发札记
+  state.tokens = 100000;
+  const researched = researchTech(state, 'one-to-one', cfg);
+  assert.equal(researched.ok, true);
+  assert.deepEqual(researched.newNotes, ['n-research']);
+  assert.deepEqual(state.discoveredNoteIds, ['n-research']);
+  assert.deepEqual(evaluateEvents(state, cfg).notes, []);
+  assert.equal(state.triggeredEventIds.filter((id) => id === 'e-research').length, 1);
+
+  // 购买到门槛才触发；继续购买不重复
+  state.cash = 100000;
+  const firstBuy = buyShopItem(state, 'fire-pit', cfg);
+  assert.equal(firstBuy.ok, true);
+  assert.deepEqual(firstBuy.newNotes, []);
+  const secondBuy = buyShopItem(state, 'fire-pit', cfg);
+  assert.equal(secondBuy.ok, true);
+  assert.deepEqual(secondBuy.newNotes, ['n-purchase']);
+  const thirdBuy = buyShopItem(state, 'fire-pit', cfg);
+  assert.deepEqual(thirdBuy.newNotes, []);
+  assert.equal(state.discoveredNoteIds.filter((id) => id === 'n-purchase').length, 1);
+
+  // 升级层级触发事件（层级 2 需要位值科技）
+  researchMainline(state, ['tally-sticks', 'tally-knots', 'notch-records', 'number-symbols', 'zero', 'place-value'], cfg);
+  const upgraded = upgradeSocialTier(state, cfg);
+  assert.equal(upgraded.ok, true);
+  assert.deepEqual(upgraded.newNotes, ['n-tier']);
+
+  // 进度统计与关键札记条件：可按时代读取，不需要硬编码条目
+  const era0 = getNotebookProgress(state, cfg, { era: 0 });
+  assert.deepEqual(era0, { total: 3, found: 3, keyTotal: 1, keyFound: 1, keyComplete: true });
+  assert.equal(isKeyNotebookComplete(state, cfg, 0), true);
+  const era1 = getNotebookProgress(state, cfg, { era: 1 });
+  assert.deepEqual(era1, { total: 1, found: 0, keyTotal: 1, keyFound: 0, keyComplete: false });
+  assert.equal(isKeyNotebookComplete(state, cfg, 1), false);
+
+  // 序列化往返：已触发事件和札记保留，读档后不会重复触发
+  const restored = deserializeState(serializeState(state, 100, cfg), cfg);
+  assert.deepEqual(restored.discoveredNoteIds, state.discoveredNoteIds);
+  assert.deepEqual(restored.triggeredEventIds, state.triggeredEventIds);
+  assert.deepEqual(evaluateEvents(restored, cfg), { events: [], notes: [] });
+});
+
+test('事件与札记：旧存档默认字段、非法 id 清洗，读档后能按已有进度补触发', () => {
+  // 旧 Stage 0 存档没有 discoveredNoteIds / triggeredEventIds，且已完成一一对应、买过火塘
+  const oldSave = {
+    firstHandsClaimed: true,
+    cash: 50,
+    tokens: 10,
+    researchedIds: ['finger-counting', 'one-to-one'],
+    purchasedCounts: { 'fire-pit': 1 },
+    socialTier: 1,
+    saleRatio: 0.5,
+    speed: 1,
+  };
+  const loaded = sanitizeState(oldSave, DEFAULT_CONFIG);
+  assert.ok(loaded.discoveredNoteIds.includes('note-one-to-one'));
+  assert.ok(loaded.discoveredNoteIds.includes('note-fire-pit'));
+  assert.ok(loaded.triggeredEventIds.includes('event-one-to-one'));
+  assert.ok(loaded.triggeredEventIds.includes('event-fire-pit'));
+  // 关键札记还没拿到，旧档不会被误判为已集齐
+  assert.equal(isKeyNotebookComplete(loaded, DEFAULT_CONFIG, 0), false);
+
+  // 未知 id 和重复 id 会被过滤
+  const dirty = sanitizeState(
+    {
+      ...oldSave,
+      discoveredNoteIds: ['note-one-to-one', 'note-one-to-one', 'ghost-note', 123],
+      triggeredEventIds: ['event-one-to-one', 'ghost-event', 'event-one-to-one'],
+    },
+    DEFAULT_CONFIG,
+  );
+  assert.deepEqual(dirty.discoveredNoteIds, ['note-one-to-one', 'note-fire-pit']);
+  assert.ok(!dirty.triggeredEventIds.includes('ghost-event'));
+  assert.equal(new Set(dirty.triggeredEventIds).size, dirty.triggeredEventIds.length);
+
+  // 关键札记触发并读档后，关键条件可被时代进程读取
+  const state = createInitialState(DEFAULT_CONFIG);
+  claimFirstHands(state);
+  state.tokens = 1e12;
+  const ids = DEFAULT_CONFIG.technologies.filter((tech) => tech.kind === 'main').map((tech) => tech.id);
+  for (const id of ids) researchTech(state, id);
+  assert.ok(state.discoveredNoteIds.includes('note-hand-at-limit'));
+  assert.equal(isKeyNotebookComplete(state, DEFAULT_CONFIG, 0), true);
+  const resumed = sanitizeState(JSON.parse(JSON.stringify(state)), DEFAULT_CONFIG);
+  assert.equal(isKeyNotebookComplete(resumed, DEFAULT_CONFIG, 0), true);
 });

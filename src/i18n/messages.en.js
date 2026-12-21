@@ -13,6 +13,7 @@ export const MESSAGES_EN = {
   'tab.research': 'Research',
   'tab.shop': 'Shop',
   'tab.notebook': 'Notebook',
+  'tab.notes': 'Notes',
   'tab.journey': 'Journey',
 
   'unit.perSec': '/s',
@@ -103,6 +104,18 @@ export const MESSAGES_EN = {
   'notebook.localStatusSaved': 'Local save: auto-saved {time}',
   'journey.mark': 'J',
   'journey.title': 'Journey',
+  'notes.mark': 'N',
+  'notes.title': 'Notes',
+  'notes.progress': 'Discovered {found} / {total}',
+  'notes.keyProgress': 'Key notes {found} / {total}',
+  'notes.keyComplete': 'All key notes collected',
+  'notes.keyBadge': 'Key',
+  'notes.lockedTitle': '???',
+  'notes.lockedHint': 'Not discovered yet',
+  'notes.empty': 'No notes to record in this era yet.',
+  'discovery.kicker': 'New note',
+  'discovery.title': 'New notes discovered',
+  'discovery.inlineTitle': 'New discoveries',
 
   'claim.kicker': 'Start',
   'claim.title': "You don't have a pair of hands yet.",
@@ -162,6 +175,7 @@ export const MESSAGES_EN = {
         </section>
         <section>
           <h3>Community and storylines</h3>
+          <p>Research, purchases and upgrades can trigger discovery events that record observed phenomena in the Notes. All key notes must be collected to open research into the next era; completing the tech tree alone does not advance the era, and undiscovered key entries stay hidden as question marks.</p>
           <p>To write your own storyline, fork this repository, add new stages, tech, items and story in the configuration, then open a PR to list it on the community storylines page. Bug fixes, gameplay improvements and interaction PRs are welcome too.</p>
         </section>`,
 
