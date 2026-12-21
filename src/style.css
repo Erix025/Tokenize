@@ -5329,3 +5329,49 @@ body.fixed-shell .app {
   font-size: 0.84rem;
   color: var(--brown-ink, #7a4a1f);
 }
+
+
+/* ---------- 模型信息与外星合同 ---------- */
+.ticker-model {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.model-meta {
+  font-size: 0.8rem;
+  color: var(--ink-soft, #5b5243);
+}
+
+.contract-card {
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px;
+  background: #fbf6ea;
+  border: 1.6px solid rgba(47, 42, 34, 0.3);
+  border-left: 4px solid #4a6f96;
+  border-radius: 12px 10px 14px 9px / 10px 14px 9px 12px;
+}
+
+.contract-card + .contract-card {
+  margin-top: 10px;
+}
+
+.contract-card-title {
+  margin: 0;
+  font-size: 0.98rem;
+}
+
+.contract-card-text {
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.55;
+  color: var(--ink-soft, #5b5243);
+}
+
+.contract-card-model {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--brown-ink, #7a4a1f);
+}

@@ -56,7 +56,54 @@ export function createInitialState(cfg = DEFAULT_CONFIG) {
     workspaceCapacity: cfg.economy.baseWorkspaceCapacity,
     discoveredNoteIds: [],
     triggeredEventIds: [],
+    activeModelId: cfg.models?.[0]?.id || 'model-trial',
+    triggeredContractIds: [],
   };
+}
+
+// ---------- 模型、计算负担与外星合同 ----------
+
+export function getCurrentModel(state, cfg = DEFAULT_CONFIG) {
+  const models = cfg.models || [];
+  return (
+    models.find((model) => model.id === state.activeModelId) ||
+    models[0] || { id: 'model-trial', name: '', params: '', computeBurden: 1, tokenPrice: cfg.economy.tokenPrice }
+  );
+}
+
+export function computeEffectiveTps(state, cfg = DEFAULT_CONFIG) {
+  const model = getCurrentModel(state, cfg);
+  const burden = Number.isFinite(model.computeBurden) && model.computeBurden > 0 ? model.computeBurden : 1;
+  return computeFactors(state, cfg).tps / burden;
+}
+
+// 按有效 TPS 验收一次性外星合同；触发后交付新模型，改变计算负担与单价。
+export function evaluateContracts(state, cfg = DEFAULT_CONFIG) {
+  if (!Array.isArray(state.triggeredContractIds)) state.triggeredContractIds = [];
+  const models = cfg.models || [];
+  if (!state.activeModelId || !models.some((model) => model.id === state.activeModelId)) {
+    state.activeModelId = models[0]?.id || 'model-trial';
+  }
+  const triggered = [];
+  const epsilon = cfg.economy?.epsilon ?? 1e-9;
+  for (const contract of cfg.contracts || []) {
+    if (!contract || !contract.id || !Number.isFinite(contract.acceptanceTps)) continue;
+    if (state.triggeredContractIds.includes(contract.id)) continue;
+    if (contract.modelId && contract.modelId !== state.activeModelId) continue;
+    const currentModel = getCurrentModel(state, cfg);
+    const burden =
+      Number.isFinite(currentModel.computeBurden) && currentModel.computeBurden > 0
+        ? currentModel.computeBurden
+        : 1;
+    const tps = computeFactors(state, cfg).tps / burden;
+    if (tps + epsilon < contract.acceptanceTps) continue;
+    state.triggeredContractIds.push(contract.id);
+    if (contract.deliverModelId && models.some((model) => model.id === contract.deliverModelId)) {
+      state.activeModelId = contract.deliverModelId;
+    }
+    triggered.push({ id: contract.id, contract, model: getCurrentModel(state, cfg), tps });
+  }
+  return { contracts: triggered };
 }
 
 // ---------- 发现事件与札记 ----------
@@ -265,12 +312,20 @@ export function computeFactors(state, cfg = DEFAULT_CONFIG) {
 export function computeRates(state, cfg = DEFAULT_CONFIG) {
   const factors = computeFactors(state, cfg);
   const ratio = clamp(state.saleRatio, 0, 1);
-  const price = cfg.economy.tokenPrice;
+  const model = getCurrentModel(state, cfg);
+  const computeBurden =
+    Number.isFinite(model.computeBurden) && model.computeBurden > 0 ? model.computeBurden : 1;
+  const effectiveTps = factors.tps / computeBurden;
+  const price = Number.isFinite(model.tokenPrice) ? model.tokenPrice : cfg.economy.tokenPrice;
   const { sellEfficiency, keepEfficiency } = computeSplitEfficiency(ratio, cfg);
-  const sellRate = factors.tps * ratio * sellEfficiency;
-  const keepRate = factors.tps * (1 - ratio) * keepEfficiency;
+  const sellRate = effectiveTps * ratio * sellEfficiency;
+  const keepRate = effectiveTps * (1 - ratio) * keepEfficiency;
   return {
     ...factors,
+    baseTps: factors.tps,
+    effectiveTps,
+    computeBurden,
+    model,
     price,
     sellRate,
     keepRate,
@@ -287,16 +342,16 @@ export function tick(state, dtSeconds, cfg = DEFAULT_CONFIG) {
   const empty = { produced: 0, sold: 0, retained: 0, income: 0 };
   if (dt === 0) return empty;
 
-  const { tps } = computeFactors(state, cfg);
-  if (!(tps > 0)) return empty;
+  const rates = computeRates(state, cfg);
+  if (!(rates.effectiveTps > 0)) return empty;
 
-  const raw = tps * dt * state.speed;
+  const raw = rates.effectiveTps * dt * state.speed;
   const ratio = clamp(state.saleRatio, 0, 1);
   const { sellEfficiency, keepEfficiency } = computeSplitEfficiency(ratio, cfg);
   const sold = raw * ratio * sellEfficiency;
   const retained = raw * (1 - ratio) * keepEfficiency;
   const produced = sold + retained;
-  const income = sold * cfg.economy.tokenPrice;
+  const income = sold * rates.price;
 
   state.tokens += retained;
   state.cash += income;
@@ -312,9 +367,11 @@ export function claimFirstHands(state, cfg = DEFAULT_CONFIG) {
   state.firstHandsClaimed = true;
   syncDerived(state, cfg);
   const discoveries = evaluateEvents(state, cfg);
+  const contractResult = evaluateContracts(state, cfg);
   return ok('0 元领取了第一双手！从掰手指开始，自动生产 Token。', {
     newEvents: discoveries.events,
     newNotes: discoveries.notes,
+    newContracts: contractResult.contracts,
   });
 }
 
@@ -505,6 +562,7 @@ export function buyShopItem(state, itemId, cfg = DEFAULT_CONFIG) {
   }
   syncDerived(state, cfg);
   const discoveries = evaluateEvents(state, cfg);
+  const contractResult = evaluateContracts(state, cfg);
   const after = computeFactors(state, cfg);
   const capacity = computeCapacity(state, cfg);
 
@@ -524,6 +582,7 @@ export function buyShopItem(state, itemId, cfg = DEFAULT_CONFIG) {
     capacity,
     newEvents: discoveries.events,
     newNotes: discoveries.notes,
+    newContracts: contractResult.contracts,
   });
 }
 
@@ -593,6 +652,7 @@ export function upgradeSocialTier(state, cfg = DEFAULT_CONFIG) {
   state.socialTier = nextTier.tier;
   syncDerived(state, cfg);
   const discoveries = evaluateEvents(state, cfg);
+  const contractResult = evaluateContracts(state, cfg);
   const afterCap = computeCapacity(state, cfg);
 
   return ok(
@@ -604,6 +664,7 @@ export function upgradeSocialTier(state, cfg = DEFAULT_CONFIG) {
       capacity: afterCap,
       newEvents: discoveries.events,
       newNotes: discoveries.notes,
+      newContracts: contractResult.contracts,
     },
   );
 }
@@ -678,6 +739,7 @@ export function researchTech(state, techId, cfg = DEFAULT_CONFIG) {
   }
   syncDerived(state, cfg);
   const discoveries = evaluateEvents(state, cfg);
+  const contractResult = evaluateContracts(state, cfg);
   const after = computeFactors(state, cfg);
 
   let message = `研究完成「${tech.name}」：P 单人理论产能 ${formatFactor('P', before.P)} → ${formatFactor('P', after.P)}`;
@@ -707,6 +769,7 @@ export function researchTech(state, techId, cfg = DEFAULT_CONFIG) {
     stageCompleted: Boolean(tech.completesStage),
     newEvents: discoveries.events,
     newNotes: discoveries.notes,
+    newContracts: contractResult.contracts,
   });
 }
 
@@ -804,6 +867,8 @@ export function sanitizeState(src, cfg = DEFAULT_CONFIG) {
     purchasedCounts: {},
     discoveredNoteIds: [],
     triggeredEventIds: [],
+    activeModelId: cfg.models?.[0]?.id || 'model-trial',
+    triggeredContractIds: [],
   };
 
   const validTechIds = new Set(cfg.technologies.map((tech) => tech.id));
@@ -894,8 +959,25 @@ export function sanitizeState(src, cfg = DEFAULT_CONFIG) {
     }
   }
 
+  const validModelIds = new Set((cfg.models || []).map((model) => model.id));
+  state.activeModelId =
+    typeof input.activeModelId === 'string' && validModelIds.has(input.activeModelId)
+      ? input.activeModelId
+      : cfg.models?.[0]?.id || 'model-trial';
+  const validContractIds = new Set((cfg.contracts || []).map((contract) => contract.id));
+  const seenContracts = new Set();
+  if (Array.isArray(input.triggeredContractIds)) {
+    for (const id of input.triggeredContractIds) {
+      if (typeof id === 'string' && validContractIds.has(id) && !seenContracts.has(id)) {
+        state.triggeredContractIds.push(id);
+        seenContracts.add(id);
+      }
+    }
+  }
+
   syncDerived(state, cfg);
   evaluateEvents(state, cfg);
+  evaluateContracts(state, cfg);
   return state;
 }
 

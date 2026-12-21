@@ -29,6 +29,7 @@ export const MESSAGES_ZH = {
   'formula.legendP': '单人理论产能',
   'formula.legendE': '教育利用率',
   'formula.legendB': '组织增益',
+  'formula.legendM': '模型负担',
   'ledger.aria': '资源与出售比例',
   'tokens.title': 'Token 库存',
   'tokens.tag': '拿去研究',
@@ -56,6 +57,12 @@ export const MESSAGES_ZH = {
   'ticker.speedAria': '倍速',
   'mini.aria': '精简核心数据',
   'mini.cash': '现金',
+  'model.label': '当前模型',
+  'model.meta': '负担 ÷{burden} · 单价 {price} 现金/Token',
+  'contract.kicker': '外星合同',
+  'contract.title': '合同通知',
+  'contract.ack': '收到',
+  'contract.modelInfo': '当前模型：{name}（{params}）· 计算负担 ÷{burden} · 单价 {price} 现金/Token',
 
   'bench.aria': '计算员工位',
   'bench.mark': '工',
@@ -135,6 +142,11 @@ export const MESSAGES_ZH = {
             <li><b>B 组织增益</b>：组织与福利设施带来的协作加成。</li>
           </ul>
           <p>Token 用来研究科技，现金用来在商店升级社会组织、招人、扩建工位、办学和置办设施。第一双手 0 元领取。</p>
+        </section>
+        <section>
+          <h3>外星合同与模型</h3>
+          <p>有效 TPS = 基础算力（N × P × E × B）÷ 当前模型计算负担；收入 = 有效 TPS × 出售比例 × 模型 Token 单价。</p>
+          <p>外星合同按有效 TPS 验收，不依赖科技树或札记。达到门槛后触发一次通知并交付新模型；新模型会改变计算负担和 Token 单价。</p>
         </section>
         <section>
           <h3>产出去向与专精加成</h3>
@@ -255,7 +267,7 @@ export const MESSAGES_ZH = {
   'scratch.mathUnit': ' Token/秒',
   'scratch.mathTimes': ' × ',
   'scratch.perNote':
-    '理论单人产能 P = {p}；实际单人产能 = P × E × B；全工位 N = {n}，合计 TPS = {tps} Token/秒。',
+    '理论单人产能 P = {p}；实际单人产能 = P × E × B；全工位 N = {n}，基础算力 {base}，模型负担 ÷ {burden}，有效 TPS = {tps} Token/秒。',
   'scratch.matchingLeft': '物',
   'scratch.matchingRight': '刻痕',
   'scratch.knotsLabel': '{count} 个结',

@@ -29,6 +29,7 @@ export const MESSAGES_EN = {
   'formula.legendP': 'Output per person',
   'formula.legendE': 'Education utilization',
   'formula.legendB': 'Organization bonus',
+  'formula.legendM': 'Model burden',
   'ledger.aria': 'Resources and sale ratio',
   'tokens.title': 'Token stock',
   'tokens.tag': 'For research',
@@ -57,6 +58,12 @@ export const MESSAGES_EN = {
   'ticker.speedAria': 'Speed',
   'mini.aria': 'Compact core stats',
   'mini.cash': 'Cash',
+  'model.label': 'Current model',
+  'model.meta': 'Burden ÷{burden} · Price {price} cash/Token',
+  'contract.kicker': 'Alien contract',
+  'contract.title': 'Contract notice',
+  'contract.ack': 'Acknowledged',
+  'contract.modelInfo': 'Current model: {name} ({params}) · compute burden ÷{burden} · price {price} cash/Token',
 
   'bench.aria': 'Calculator bench',
   'bench.mark': 'B',
@@ -140,6 +147,11 @@ export const MESSAGES_EN = {
             <li><b>B Organization bonus</b>: collaboration bonus from organization and welfare facilities.</li>
           </ul>
           <p>Spend Tokens on research and cash in the shop to upgrade your social tier, hire people, expand workspaces, teach and furnish facilities. The first pair of hands is free.</p>
+        </section>
+        <section>
+          <h3>Alien contracts and models</h3>
+          <p>Effective TPS = base compute (N × P × E × B) ÷ the current model’s compute burden. Revenue = effective TPS × sales fraction × the model’s Token price.</p>
+          <p>Alien contracts are accepted by effective TPS and do not depend on the tech tree or notes. Reaching the threshold triggers one notice and delivers a new model, which changes compute burden and Token price.</p>
         </section>
         <section>
           <h3>Output split and focus bonus</h3>
@@ -260,7 +272,7 @@ export const MESSAGES_EN = {
   'scratch.mathUnit': ' Token/s',
   'scratch.mathTimes': ' × ',
   'scratch.perNote':
-    'Theoretical output per person P = {p}; actual output per person = P × E × B; total workers N = {n}; total TPS = {tps} Token/s.',
+    'Theoretical output per person P = {p}; actual output per person = P × E × B; workers N = {n}; base compute {base}; model burden ÷ {burden}; effective TPS = {tps} Token/s.',
   'scratch.matchingLeft': 'Thing',
   'scratch.matchingRight': 'Notch',
   'scratch.knotsLabel': '{count} knots',

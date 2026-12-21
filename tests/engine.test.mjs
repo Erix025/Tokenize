@@ -44,6 +44,9 @@ import {
   evaluateEvents,
   getNotebookProgress,
   isKeyNotebookComplete,
+  getCurrentModel,
+  computeEffectiveTps,
+  evaluateContracts,
 } from '../src/js/engine.js';
 
 function started(overrides = {}) {
@@ -1462,4 +1465,105 @@ test('事件与札记：旧存档默认字段、非法 id 清洗，读档后能�
   assert.equal(isKeyNotebookComplete(state, DEFAULT_CONFIG, 0), true);
   const resumed = sanitizeState(JSON.parse(JSON.stringify(state)), DEFAULT_CONFIG);
   assert.equal(isKeyNotebookComplete(resumed, DEFAULT_CONFIG, 0), true);
+});
+
+
+test('模型负担与有效 TPS：新模型改变有效 TPS、单价、收入与售卖分配', () => {
+  const state = started();
+  assert.equal(state.activeModelId, 'model-trial');
+  const trial = computeRates(state);
+  assert.equal(trial.computeBurden, 1);
+  assert.equal(trial.price, 1);
+  assert.equal(trial.baseTps, 0.5);
+  assert.ok(Math.abs(trial.effectiveTps - 0.5) < 1e-9);
+  assert.ok(Math.abs(trial.incomeRate - 0.25) < 1e-9);
+  assert.ok(Math.abs(trial.keepRate - 0.25) < 1e-9);
+  assert.equal(computeEffectiveTps(state), 0.5);
+  assert.equal(getCurrentModel(state).id, 'model-trial');
+
+  // 切换到 0.6B 模型：基础算力不变，有效 TPS ÷5，单价 ×5
+  state.activeModelId = 'model-0.6b';
+  const model = getCurrentModel(state);
+  assert.equal(model.id, 'model-0.6b');
+  assert.equal(model.computeBurden, 5);
+  assert.equal(model.tokenPrice, 5);
+  const upgraded = computeRates(state);
+  assert.equal(upgraded.baseTps, 0.5);
+  assert.equal(upgraded.computeBurden, 5);
+  assert.equal(upgraded.price, 5);
+  assert.ok(Math.abs(upgraded.effectiveTps - 0.1) < 1e-9);
+  assert.ok(Math.abs(upgraded.sellRate - 0.05) < 1e-9);
+  assert.ok(Math.abs(upgraded.keepRate - 0.05) < 1e-9);
+  assert.ok(Math.abs(upgraded.incomeRate - 0.25) < 1e-9);
+  assert.ok(Math.abs(computeEffectiveTps(state) - 0.1) < 1e-9);
+
+  // tick 使用有效 TPS 与模型单价
+  state.tokens = 0;
+  state.cash = 0;
+  state.totalTokens = 0;
+  state.totalCash = 0;
+  tick(state, 1);
+  assert.ok(Math.abs(state.tokens - 0.05) < 1e-9);
+  assert.ok(Math.abs(state.cash - 0.25) < 1e-9);
+  assert.ok(Math.abs(state.totalTokens - 0.1) < 1e-9);
+  assert.ok(Math.abs(state.totalCash - 0.25) < 1e-9);
+
+  // 未知模型 id 回退到配置里的第一个模型
+  state.activeModelId = 'missing-model';
+  assert.equal(getCurrentModel(state).id, 'model-trial');
+});
+
+test('外星合同：未达阈值不触发，达到阈值只触发一次并交付新模型，读档不重复', () => {
+  const belowCfg = {
+    ...DEFAULT_CONFIG,
+    contracts: [{ ...DEFAULT_CONFIG.contracts[0], acceptanceTps: 0.5001 }],
+  };
+  const below = started();
+  assert.deepEqual(evaluateContracts(below, belowCfg), { contracts: [] });
+  assert.equal(below.activeModelId, 'model-trial');
+  assert.deepEqual(below.triggeredContractIds, []);
+
+  // 阈值恰好等于当前有效 TPS：claim 时触发一次并切换模型
+  const exactCfg = {
+    ...DEFAULT_CONFIG,
+    contracts: [{ ...DEFAULT_CONFIG.contracts[0], acceptanceTps: 0.5 }],
+  };
+  const state = createInitialState(exactCfg);
+  const claimed = claimFirstHands(state, exactCfg);
+  assert.equal(claimed.ok, true);
+  assert.equal(claimed.newContracts.length, 1);
+  assert.equal(claimed.newContracts[0].id, 'contract-trial');
+  assert.equal(claimed.newContracts[0].model.id, 'model-0.6b');
+  assert.equal(state.activeModelId, 'model-0.6b');
+  assert.deepEqual(state.triggeredContractIds, ['contract-trial']);
+  // 触发后有效 TPS 受新模型负担约束
+  assert.ok(Math.abs(computeEffectiveTps(state, exactCfg) - 0.1) < 1e-9);
+
+  // 重复评估不再触发
+  assert.deepEqual(evaluateContracts(state, exactCfg), { contracts: [] });
+  assert.deepEqual(state.triggeredContractIds, ['contract-trial']);
+
+  // 序列化往返保留模型与合同状态
+  const restored = deserializeState(serializeState(state, 123, exactCfg), exactCfg);
+  assert.equal(restored.activeModelId, 'model-0.6b');
+  assert.deepEqual(restored.triggeredContractIds, ['contract-trial']);
+  assert.deepEqual(evaluateContracts(restored, exactCfg), { contracts: [] });
+
+  // 旧存档缺少模型/合同字段：默认试运行模型；达到阈值时读档补触发
+  const oldSave = {
+    firstHandsClaimed: true,
+    cash: 0,
+    tokens: 0,
+    researchedIds: ['finger-counting'],
+    purchasedCounts: {},
+    socialTier: 1,
+    saleRatio: 0.5,
+    speed: 1,
+  };
+  const migrated = sanitizeState(oldSave, exactCfg);
+  assert.equal(migrated.activeModelId, 'model-0.6b');
+  assert.deepEqual(migrated.triggeredContractIds, ['contract-trial']);
+  const belowMigrated = sanitizeState(oldSave, belowCfg);
+  assert.equal(belowMigrated.activeModelId, 'model-trial');
+  assert.deepEqual(belowMigrated.triggeredContractIds, []);
 });
