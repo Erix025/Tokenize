@@ -240,6 +240,18 @@
             <div class="save-list" id="save-list"></div>
           </section>
 
+          <section class="view view-panel view-notes" data-view="notes" aria-labelledby="notes-title">
+            <header class="panel-head">
+              <div class="head-line">
+                <span class="head-mark mark-amber" aria-hidden="true" data-i18n="notes.mark">札</span>
+                <h2 id="notes-title" data-i18n="notes.title">札记</h2>
+              </div>
+              <button class="mini-btn panel-close" type="button" data-view-close data-i18n="panel.close">收起 ✕</button>
+            </header>
+            <div class="notes-progress" id="notes-progress"></div>
+            <div class="notes-list" id="notes-list"></div>
+          </section>
+
           <section class="view view-panel view-journey" data-view="journey" aria-labelledby="journey-title">
             <header class="panel-head">
               <div class="head-line">
@@ -296,6 +308,23 @@
       <div class="work-body" id="work-body"></div>
       <div class="work-actions">
         <button type="button" class="pencil-btn" id="work-ok" data-i18n="work.ok">知道了</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 发现札记弹窗：行动触发新札记时的反馈 -->
+  <div class="modal-layer" id="discovery-layer" hidden>
+    <div class="modal-note work-note" role="dialog" aria-modal="true" aria-labelledby="discovery-title">
+      <header class="work-head">
+        <div class="work-head-text">
+          <p class="work-kicker" data-i18n="discovery.kicker">发现札记</p>
+          <h3 id="discovery-title" data-i18n="discovery.title">新札记</h3>
+        </div>
+        <button type="button" class="mini-btn" id="discovery-close" aria-label="关闭" data-i18n-attr="aria-label:work.close">✕</button>
+      </header>
+      <div class="work-body" id="discovery-body"></div>
+      <div class="work-actions">
+        <button type="button" class="pencil-btn" id="discovery-ok" data-i18n="work.ok">知道了</button>
       </div>
     </div>
   </div>

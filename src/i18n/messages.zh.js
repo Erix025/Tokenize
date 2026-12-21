@@ -13,6 +13,7 @@ export const MESSAGES_ZH = {
   'tab.research': '研究所',
   'tab.shop': '商店',
   'tab.notebook': '草稿本',
+  'tab.notes': '札记',
   'tab.journey': '来时路',
 
   'unit.perSec': '/秒',
@@ -99,6 +100,18 @@ export const MESSAGES_ZH = {
   'notebook.localStatusSaved': '本地存档：已自动保存 {time}',
   'journey.mark': '路',
   'journey.title': '来时路',
+  'notes.mark': '札',
+  'notes.title': '札记',
+  'notes.progress': '已发现 {found} / {total}',
+  'notes.keyProgress': '关键札记 {found} / {total}',
+  'notes.keyComplete': '关键札记已集齐',
+  'notes.keyBadge': '关键',
+  'notes.lockedTitle': '？？？',
+  'notes.lockedHint': '尚未发现',
+  'notes.empty': '这个时代还没有可记录的札记。',
+  'discovery.kicker': '发现札记',
+  'discovery.title': '发现了新札记',
+  'discovery.inlineTitle': '新发现',
 
   'claim.kicker': '开局',
   'claim.title': '你还没有一双手。',
@@ -157,6 +170,7 @@ export const MESSAGES_ZH = {
         </section>
         <section>
           <h3>社区与故事线</h3>
+          <p>研究、购买和升级等行动可能触发发现事件，把观察到的现象记进「札记」。关键札记集齐后才会开启下一时代的研究方向，科技树点满本身不会自动换代；还没发现的关键条目会显示为问号。</p>
           <p>想写自己的故事线，可以直接 fork 本仓库，在配置里加入新的阶段、科技、商品和故事，再提 PR 把你的故事线加入社区故事线页面。修复主线 bug、改进玩法和交互也欢迎直接提 Issue 和 PR。</p>
         </section>`,
 

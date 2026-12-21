@@ -5216,3 +5216,116 @@ body.fixed-shell .app {
   text-decoration: none;
   line-height: 1.35;
 }
+
+
+/* ---------- 札记与发现反馈 ---------- */
+.notes-progress {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 4px 0 12px;
+}
+
+.notes-complete-chip {
+  background: #e9f0dc;
+  border-color: #3f7a4e;
+}
+
+.notes-empty {
+  margin: 0;
+  color: var(--ink-soft, #5b5243);
+  font-size: 0.86rem;
+}
+
+.note-group {
+  margin-bottom: 16px;
+}
+
+.note-group-title {
+  margin: 0 0 8px;
+  font-size: 0.86rem;
+  color: var(--brown-ink, #7a4a1f);
+}
+
+.note-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 10px;
+}
+
+.note-grid-modal {
+  grid-template-columns: 1fr;
+}
+
+.note-card {
+  padding: 10px 12px;
+  background: #fbf6ea;
+  border: 1.6px solid rgba(47, 42, 34, 0.3);
+  border-radius: 12px 10px 14px 9px / 10px 14px 9px 12px;
+  box-shadow: 2px 3px 0 rgba(47, 42, 34, 0.1);
+}
+
+.note-card.is-locked {
+  background: rgba(246, 239, 221, 0.55);
+  border-style: dashed;
+  box-shadow: none;
+}
+
+.note-card.is-key {
+  border-left: 4px solid #c58a2a;
+}
+
+.note-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.note-title {
+  margin: 0;
+  font-size: 0.94rem;
+  line-height: 1.3;
+}
+
+.note-card.is-locked .note-title {
+  color: var(--muted, #7d715c);
+  letter-spacing: 0.08em;
+}
+
+.note-key-badge {
+  flex: none;
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 1px 6px 2px;
+  color: #6b4a12;
+  background: rgba(255, 214, 79, 0.55);
+  border-radius: 999px;
+}
+
+.note-text {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.55;
+  color: var(--ink-soft, #5b5243);
+}
+
+.note-card.is-locked .note-text {
+  color: var(--muted, #7d715c);
+  font-size: 0.78rem;
+}
+
+.discovery-inline {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px dashed rgba(47, 42, 34, 0.25);
+}
+
+.discovery-inline-title {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--brown-ink, #7a4a1f);
+}
