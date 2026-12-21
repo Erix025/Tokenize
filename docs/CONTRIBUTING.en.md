@@ -11,7 +11,7 @@ Node.js 22 is required:
 ```sh
 npm run build     # src/ → dist/
 npm run serve     # http://127.0.0.1:4173/
-npm test          # 31 unit tests
+npm test          # unit tests
 npm run simulate  # five automated playthroughs + fuzz test
 ```
 

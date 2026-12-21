@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { DEFAULT_CONFIG } from '../src/content/index.js';
-import { createInitialState, claimFirstHands, serializeState, tick, computeFactors, evaluateEvents } from '../src/js/engine.js';
+import { createInitialState, claimFirstHands, serializeState, sanitizeState, tick, computeFactors, evaluateEvents, computePower, computeRates, syncDerived } from '../src/js/engine.js';
 import {
   LIBRARY_KEY,
   LEGACY_KEY,
@@ -299,4 +299,57 @@ test('草稿本导入：损坏、未知格式、空内容与未来版本都有�
   assert.equal(errors(JSON.stringify({ state: { version: 999, tokens: 1 } })), 'unsupported-version');
   assert.equal(errors(JSON.stringify({ tokens: 1, version: 999 })), 'unsupported-version');
   assert.equal(lib.nextSeq, 2);
+});
+
+
+test('草稿本导入导出：Stage 1 存档的模型、合同、札记、跃迁与动力状态完整保留', () => {
+  const cfg = DEFAULT_CONFIG;
+  const rich = createInitialState(cfg);
+  claimFirstHands(rich, cfg);
+  rich.stage = 1;
+  rich.socialTier = 9;
+  rich.baseProductivity = 5000;
+  rich.researchedIds = [
+    'finger-counting',
+    'lever-mechanics', 'gear-teeth', 'transmission-shaft', 'belt-drive',
+    'mechanical-digits', 'carry-mechanism', 'precision-manufacturing', 'hand-cranked-adder',
+    'reversible-crank', 'cranked-subtractor', 'cranked-four-ops', 'cranked-multiplier', 'cranked-line',
+    'standardized-parts', 'gear-cutting-mill', 'interchangeable-parts', 'clockwork-governor', 'precision-line',
+    'animal-treadmill', 'wind-sail', 'central-drive', 'water-power',
+  ];
+  rich.purchasedCounts['animal-drive'] = 2;
+  rich.purchasedCounts['water-wheel'] = 1;
+  rich.purchasedCounts['crank-operator'] = 4;
+  rich.activeModelId = 'model-0.6b';
+  rich.discoveredNoteIds = ['note-flowing-water', 'note-power-complaint', 'note-steam-lid'];
+  rich.triggeredContractIds = ['contract-trial'];
+  rich.triggeredTransitionIds = ['transition-0-1'];
+  const normalized = sanitizeState(rich, cfg);
+  Object.assign(rich, normalized);
+  const beforePower = computePower(rich, cfg);
+  const beforeRates = computeRates(rich, cfg);
+  assert.equal(beforePower.active, true);
+  assert.ok(beforePower.ratedPower > 0);
+
+  const source = createEmptyLibrary(cfg, 1000);
+  source.saves[0].state = rich;
+  const raw = exportLibrary(source, 1700000000000);
+  const target = createEmptyLibrary(cfg, 2000);
+  const result = importLibrary(target, raw, cfg, 3000);
+  assert.equal(result.ok, true);
+  const imported = result.added[0].state;
+  assert.equal(imported.stage, 1);
+  assert.equal(imported.socialTier, 9);
+  assert.equal(imported.activeModelId, 'model-0.6b');
+  assert.deepEqual(imported.discoveredNoteIds, rich.discoveredNoteIds);
+  assert.deepEqual(imported.triggeredContractIds, ['contract-trial']);
+  assert.deepEqual(imported.triggeredTransitionIds, ['transition-0-1']);
+  assert.equal(imported.purchasedCounts['animal-drive'], 2);
+  assert.equal(imported.purchasedCounts['water-wheel'], 1);
+  const afterPower = computePower(imported, cfg);
+  const afterRates = computeRates(imported, cfg);
+  assert.ok(Math.abs(afterPower.ratedPower - beforePower.ratedPower) < 1e-9);
+  assert.ok(Math.abs(afterPower.capacity - beforePower.capacity) < 1e-9);
+  assert.ok(Math.abs(afterRates.effectiveTps - beforeRates.effectiveTps) < 1e-9);
+  assert.ok(Math.abs(afterRates.incomeRate - beforeRates.incomeRate) < 1e-9);
 });

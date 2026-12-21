@@ -14,7 +14,7 @@ So humanity starts from the humblest place: ten fingers, a bundle of sticks, kno
 
 That is Tokenize: an incremental game about how computation gets organized, and a scratchpad nobody has finished writing yet.
 
-Chapter One, **Stage 0: The Age of Human Computation**, is playable today. The eras after it — mechanical, electronic, networked, model inference — and all parallel storylines are left for the community to write together. The mainline keeps moving forward under the maintainer; anyone is also welcome to fork their own storyline and link it back through the community gallery.
+The mainline is wrapping up its first formal target, v0.1.0: **Stage 0: The Age of Human Computation** and **Stage 1: The Age of Mechanical Computation** run from finger counting to an automated mechanical workshop, with alien contracts, discovery notes, an expandable formula tree, mechanical power and local save import/export. The eras after them — steam, electrification, electronic, general-purpose and massively parallel computation — and all parallel storylines are left for the community to write together. The mainline keeps moving forward under the maintainer; anyone is also welcome to fork their own storyline and link it back through the community gallery.
 
 ## Just want to play?
 
@@ -58,8 +58,11 @@ do not add a backend or cloud sync, and do not git push.
 - You run a computation workshop that produces Tokens: keep some for research, sell some to the alien civilization for cash.
 - Spend Tokens at the Research Institute to master new mathematical methods and change how your calculators work; spend cash in the shop to hire people, expand workspaces, teach and furnish the organization.
 - Education, organization and social tiers determine how much of each new method actually gets used. Every mainline breakthrough and social-tier upgrade brings new changes and story.
-- Progress is saved in your browser, and the notebook can keep multiple independent drafts. The Help button in the top-right has the full rules; the Journey view lets you revisit every step and the scratchpad used at the time.
-- The UI and all Stage 0 content are bilingual (Chinese/English): switch with the language button in the top bar, or open with `?lang=en`; the community page supports both too. All future project content is required to ship in both languages.
+- Alien contracts are accepted by effective TPS and deliver new models with their own normalized compute burden and Token price; research, purchases and tier upgrades trigger discovery notes, and collecting key notes opens the next era while completing the tech tree alone does not.
+- Stage 1 spans hand-cranking, precision mechanics, powered mechanics and the automated workshop; after leaving hand cranking, the power limit is rated power × output factor × efficiency, and actual compute is the minimum of base compute and that limit.
+- The formula area offers an expandable numerical tree for effective TPS, actual compute, model burden, education, power bottleneck and revenue sources.
+- Progress is saved in your browser, and the notebook keeps multiple independent drafts with JSON export/import. The Help button in the top-right has the full rules; the Journey view lets you revisit every step and the scratchpad used at the time.
+- The UI and all Stage 0–1 content are bilingual (Chinese/English): switch with the language button in the top bar, or open with `?lang=en`; the community page supports both too. All future project content is required to ship in both languages.
 
 ## How to contribute
 
@@ -93,6 +96,10 @@ src/
 │   ├── tiers.js          # social tiers, upgrade stories and scene references
 │   ├── technologies.js   # technology tree (mainline and side tracks)
 │   ├── shop.js           # shop items and facilities
+│   ├── discoveries.js    # discovery notes and action-triggered events
+│   ├── models.js         # models, compute burden and alien contracts
+│   ├── transitions.js    # era transitions
+│   ├── power.js          # mechanical power unlock and factors
 │   ├── legacy.js         # legacy facility migration table
 │   └── index.js          # assembles and exports DEFAULT_CONFIG
 ├── community/            # standalone community storyline page
@@ -108,6 +115,7 @@ src/
     ├── engine.js         # pure logic: formulas, tick, purchases, research, saves
     ├── saves.js          # local notebook: multiple drafts, migration
     ├── format.js         # number formatting
+    ├── formula-tree.js   # expandable numerical formula tree
     ├── scratchpad.js     # scratchpad illustrations and tier scenes
     └── ui.js             # DOM rendering and interaction
 scripts/
@@ -118,6 +126,8 @@ scripts/
 tests/
 ├── engine.test.mjs
 ├── saves.test.mjs
+├── formula-tree.test.mjs # formula tree consistency tests
+├── i18n.test.mjs         # bilingual copy and content coverage tests
 ├── build.test.mjs        # build output verification and static smoke test
 └── community.test.mjs
 .github/
