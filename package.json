@@ -1,6 +1,6 @@
 {
   "name": "tokenize",
-  "version": "0.3.0",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
   "description": "Tokenize · 第零阶段：人工计算时代（开源、零依赖的本地增量游戏）",
