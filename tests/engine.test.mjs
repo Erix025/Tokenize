@@ -50,6 +50,7 @@ import {
   evaluateTransitions,
   techEra,
   isMechanicalShopUnlocked,
+  computePower,
 } from '../src/js/engine.js';
 
 function started(overrides = {}) {
@@ -1779,4 +1780,124 @@ test('时代跃迁：合同先到与札记先齐都不死锁，读档和旧档�
   const alreadyStage1 = sanitizeState({ ...oldSave, stage: 1 }, cfg);
   assert.equal(alreadyStage1.stage, 1);
   assert.deepEqual(alreadyStage1.triggeredTransitionIds, ['transition-0-1']);
+});
+
+
+test('机械动力：未解锁不受动力上限约束，解锁后受 min 上限限制且多余动力不产出算力', () => {
+  const powerItem = {
+    id: 'test-water-wheel',
+    tier: 1,
+    tag: '动力',
+    name: '测试水轮',
+    factor: 'PWR',
+    effect: { power: 10 },
+    baseCost: 5,
+    costGrowth: 1.2,
+    unit: '级',
+    cta: '建',
+    description: '每次购买增加 10 额定动力。',
+  };
+  const powerTech = {
+    id: 'test-power-unlock',
+    name: '测试动力解锁',
+    stage: '0A',
+    kind: 'side',
+    cost: 1,
+    prerequisites: ['finger-counting'],
+    effect: { pMultiplier: 1 },
+    description: '只存在于测试里的动力解锁科技。',
+    sideNote: '测试动力解锁',
+  };
+  const cfg = {
+    ...DEFAULT_CONFIG,
+    power: { ...DEFAULT_CONFIG.power, unlockTechIds: ['test-power-unlock'], baseOutputFactor: 0.75, baseEfficiency: 0.9 },
+    technologies: [...DEFAULT_CONFIG.technologies, powerTech],
+    shopItems: [...DEFAULT_CONFIG.shopItems, powerItem],
+    socialTiers: DEFAULT_CONFIG.socialTiers.map((tier) =>
+      tier.tier === 1 ? { ...tier, items: [...tier.items, powerItem.id] } : tier,
+    ),
+  };
+  const state = started({ tokens: 100, cash: 100 });
+
+  // 手摇阶段：即使买了动力设施，也不受动力上限限制
+  assert.equal(computePower(state, cfg).unlocked, false);
+  assert.equal(computePower(state, cfg).actualCompute, 0.5);
+  const preview = previewShopPurchase(state, 'test-water-wheel', cfg);
+  assert.equal(preview.factor, 'PWR');
+  assert.equal(preview.from, 0);
+  assert.equal(preview.to, 10);
+  assert.equal(preview.canBuy, true);
+  assert.equal(buyShopItem(state, 'test-water-wheel', cfg).ok, true);
+  assert.equal(state.ratedPower, 10);
+  const beforeUnlock = computePower(state, cfg);
+  assert.equal(beforeUnlock.active, false);
+  assert.equal(beforeUnlock.actualCompute, 0.5);
+  assert.ok(Math.abs(computePower(state, cfg).ratedPower - 10) < 1e-9);
+
+  // 解锁动力科技后：额定 10 × 0.75 × 0.9 = 6.75，超过基础算力 0.5，仍然只产出 0.5
+  assert.equal(researchTech(state, 'test-power-unlock', cfg).ok, true);
+  let power = computePower(state, cfg);
+  assert.equal(power.active, true);
+  assert.ok(Math.abs(power.capacity - 6.75) < 1e-9);
+  assert.ok(Math.abs(power.actualCompute - 0.5) < 1e-9);
+  assert.equal(power.limited, false, '多余动力不能凭空增加算力');
+
+  // 基础算力超过动力上限：实际算力被压到动力上限，界面状态可观察
+  state.baseProductivity = 100; // 基础算力 = 1 × 100 × 0.5 × 1 = 50
+  power = computePower(state, cfg);
+  assert.ok(Math.abs(power.baseCompute - 50) < 1e-9);
+  assert.ok(Math.abs(power.actualCompute - 6.75) < 1e-9);
+  assert.equal(power.limited, true);
+  assert.ok(Math.abs(computeEffectiveTps(state, cfg) - 6.75) < 1e-9);
+
+  // 扩建动力设施提高受限算力，但不会超过基础算力
+  state.purchasedCounts['test-water-wheel'] = 8; // 额定 80 × 0.675 = 54
+  syncDerived(state, cfg);
+  power = computePower(state, cfg);
+  assert.ok(Math.abs(power.capacity - 54) < 1e-9);
+  assert.ok(Math.abs(power.actualCompute - 50) < 1e-9);
+  assert.equal(power.limited, false);
+
+  // 动力容量为 0 时明确受限，生产停止
+  const noPower = started({ tokens: 100 });
+  assert.equal(researchTech(noPower, 'test-power-unlock', cfg).ok, true);
+  const zero = computePower(noPower, cfg);
+  assert.equal(zero.active, true);
+  assert.equal(zero.capacity, 0);
+  assert.equal(zero.actualCompute, 0);
+  assert.equal(zero.limited, true);
+  assert.equal(computeEffectiveTps(noPower, cfg), 0);
+
+  // 读档恢复后动力上限与产出保持一致
+  const restored = sanitizeState(JSON.parse(JSON.stringify(state)), cfg);
+  assert.ok(Math.abs(computePower(restored, cfg).capacity - 54) < 1e-9);
+  assert.ok(Math.abs(computeEffectiveTps(restored, cfg) - 50) < 1e-9);
+});
+
+test('机械生产：工位与操作员统一换代保留人口，教育随设备换代重新匹配', () => {
+  const cfg = DEFAULT_CONFIG;
+  const state = started({ tokens: 1e12, cash: 1e12 });
+  // 直接进入 1A 并拥有旧学徒教育
+  state.stage = 1;
+  state.researchedIds.push(
+    'lever-mechanics',
+    'gear-teeth',
+    'transmission-shaft',
+    'belt-drive',
+    'mechanical-digits',
+    'carry-mechanism',
+    'precision-manufacturing',
+  );
+  state.educationLevel = 5;
+  state.purchasedCounts['apprenticeship'] = 5;
+  syncDerived(state, cfg);
+  const workersBefore = state.workers;
+  const adder = researchTech(state, 'hand-cranked-adder', cfg);
+  assert.equal(adder.ok, true);
+  assert.equal(adder.educationExpired, true);
+  assert.equal(state.educationLevel, 0, '设备换代后旧教育失效');
+  assert.equal(state.workers, workersBefore, '换代不丢失现有人口');
+  assert.ok(cfg.shopItems.some((item) => item.id === 'mechanical-training' && item.tier === 6));
+  assert.equal(cfg.shopItems.find((item) => item.id === 'crank-operator').effect.workers, 1);
+  assert.equal(cfg.shopItems.find((item) => item.id === 'adder-bench').effect.workspace > 0, true);
 });

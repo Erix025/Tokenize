@@ -54,6 +54,7 @@ export function createInitialState(cfg = DEFAULT_CONFIG) {
     stage: 0,
     socialTier: 1,
     workspaceCapacity: cfg.economy.baseWorkspaceCapacity,
+    ratedPower: 0,
     discoveredNoteIds: [],
     triggeredEventIds: [],
     activeModelId: cfg.models?.[0]?.id || 'model-trial',
@@ -108,10 +109,39 @@ export function getCurrentModel(state, cfg = DEFAULT_CONFIG) {
   );
 }
 
+// 机械时代独立动力：解锁后实际算力 = min(基础算力, 额定动力 × 出力系数 × 能效)。
+// 手摇阶段（未解锁）不受动力上限约束；多余动力不会凭空产生算力。
+export function computePower(state, cfg = DEFAULT_CONFIG) {
+  const powerCfg = cfg.power || {};
+  const unlockIds = powerCfg.unlockTechIds || [];
+  const unlocked = unlockIds.length > 0 && unlockIds.some((id) => state.researchedIds.includes(id));
+  const counts = deriveCounts(state, cfg);
+  const mods = getTechModifiers(state, cfg);
+  const outputFactor = clamp((powerCfg.baseOutputFactor ?? 1) + (mods.powerOutputBonus || 0), 0, 1);
+  const efficiency = clamp((powerCfg.baseEfficiency ?? 1) + (mods.powerEfficiencyBonus || 0), 0, 1);
+  const ratedPower = counts.ratedPower;
+  const capacity = ratedPower * outputFactor * efficiency;
+  const baseCompute = computeFactors(state, cfg).tps;
+  const active = unlocked;
+  const actualCompute = active ? Math.min(baseCompute, capacity) : baseCompute;
+  const epsilon = cfg.economy?.epsilon ?? 1e-9;
+  return {
+    unlocked,
+    active,
+    ratedPower,
+    outputFactor,
+    efficiency,
+    capacity,
+    baseCompute,
+    actualCompute,
+    limited: active && capacity + epsilon < baseCompute,
+  };
+}
+
 export function computeEffectiveTps(state, cfg = DEFAULT_CONFIG) {
   const model = getCurrentModel(state, cfg);
   const burden = Number.isFinite(model.computeBurden) && model.computeBurden > 0 ? model.computeBurden : 1;
-  return computeFactors(state, cfg).tps / burden;
+  return computePower(state, cfg).actualCompute / burden;
 }
 
 // 按有效 TPS 验收一次性外星合同；触发后交付新模型，改变计算负担与单价。
@@ -212,6 +242,9 @@ function accumulateModifiers(mods, effect) {
   if (effect.shopGrowthReduce) mods.shopGrowthReduce += effect.shopGrowthReduce;
   if (effect.workspaceBonus) mods.workspaceBonus += effect.workspaceBonus;
   if (effect.eduDropReduce) mods.eduDropReduce += effect.eduDropReduce;
+  if (effect.powerBonus) mods.powerBonus += effect.powerBonus;
+  if (effect.powerOutputBonus) mods.powerOutputBonus += effect.powerOutputBonus;
+  if (effect.powerEfficiencyBonus) mods.powerEfficiencyBonus += effect.powerEfficiencyBonus;
 }
 
 // 汇总已研究科技和已满级 B 类设施的特殊效果。
@@ -225,6 +258,9 @@ export function getTechModifiers(state, cfg = DEFAULT_CONFIG) {
     shopGrowthReduce: 0,
     workspaceBonus: 0,
     eduDropReduce: 0,
+    powerBonus: 0,
+    powerOutputBonus: 0,
+    powerEfficiencyBonus: 0,
   };
   for (const tech of cfg.technologies) {
     if (!state.researchedIds.includes(tech.id)) continue;
@@ -261,6 +297,7 @@ export function deriveCounts(state, cfg = DEFAULT_CONFIG) {
   let workersRaw = state.firstHandsClaimed ? 1 : 0;
   let organizationLevel = 0;
   let workspaceCapacity = cfg.economy.baseWorkspaceCapacity;
+  let ratedPower = 0;
 
   for (const item of cfg.shopItems) {
     const count = state.purchasedCounts?.[item.id] || 0;
@@ -269,8 +306,11 @@ export function deriveCounts(state, cfg = DEFAULT_CONFIG) {
     if (effect.workers) workersRaw += effect.workers * count;
     if (effect.workspace) workspaceCapacity += effect.workspace * count;
     if (effect.bPerLevel) organizationLevel += count;
+    if (effect.power) ratedPower += effect.power * count;
   }
-  workspaceCapacity += getTechModifiers(state, cfg).workspaceBonus;
+  const mods = getTechModifiers(state, cfg);
+  workspaceCapacity += mods.workspaceBonus;
+  ratedPower += mods.powerBonus;
 
   const tier = findSocialTier(cfg, state.socialTier) || cfg.socialTiers[0];
   const tierCap = tier?.tierCapacity ?? 1;
@@ -284,6 +324,7 @@ export function deriveCounts(state, cfg = DEFAULT_CONFIG) {
     workspaceCapacity,
     tierCap,
     nmax,
+    ratedPower,
   };
 }
 
@@ -293,6 +334,7 @@ export function syncDerived(state, cfg = DEFAULT_CONFIG) {
   state.workers = counts.workers;
   state.organizationLevel = counts.organizationLevel;
   state.workspaceCapacity = counts.workspaceCapacity;
+  state.ratedPower = counts.ratedPower;
   const edu = Number(state.educationLevel);
   state.educationLevel = Number.isFinite(edu) && edu > 0 ? Math.round(edu) : 0;
   return state;
@@ -352,7 +394,9 @@ export function computeRates(state, cfg = DEFAULT_CONFIG) {
   const model = getCurrentModel(state, cfg);
   const computeBurden =
     Number.isFinite(model.computeBurden) && model.computeBurden > 0 ? model.computeBurden : 1;
-  const effectiveTps = factors.tps / computeBurden;
+  const power = computePower(state, cfg);
+  const actualCompute = power.actualCompute;
+  const effectiveTps = actualCompute / computeBurden;
   const price = Number.isFinite(model.tokenPrice) ? model.tokenPrice : cfg.economy.tokenPrice;
   const { sellEfficiency, keepEfficiency } = computeSplitEfficiency(ratio, cfg);
   const sellRate = effectiveTps * ratio * sellEfficiency;
@@ -360,6 +404,9 @@ export function computeRates(state, cfg = DEFAULT_CONFIG) {
   return {
     ...factors,
     baseTps: factors.tps,
+    actualCompute,
+    power,
+    powerLimited: power.limited,
     effectiveTps,
     computeBurden,
     model,
@@ -491,6 +538,8 @@ export function previewShopPurchase(state, itemId, cfg = DEFAULT_CONFIG) {
   };
   const afterFactors = computeFactors(clone, cfg);
   const afterCap = computeCapacity(clone, cfg);
+  const beforePower = item.factor === 'PWR' ? computePower(state, cfg) : null;
+  const afterPower = item.factor === 'PWR' ? computePower(clone, cfg) : null;
 
   const cashOk = state.cash + cfg.economy.epsilon >= cost;
   const cashShortfall = Math.max(0, cost - state.cash);
@@ -504,9 +553,10 @@ export function previewShopPurchase(state, itemId, cfg = DEFAULT_CONFIG) {
   const atTierCap = factor === 'Nmax' && beforeCap.nmax >= beforeCap.tierCap;
   const capacityBlocked = workspaceShortfall > 0 || atTierCap;
   const blockReason = workspaceShortfall > 0 ? 'workspace' : atTierCap ? 'tier' : null;
-  const from = factor === 'Nmax' ? beforeCap.nmax : beforeFactors[factor];
-  let to = factor === 'Nmax' ? afterCap.nmax : afterFactors[factor];
-  let tpsTo = afterFactors.tps;
+  const from =
+    factor === 'Nmax' ? beforeCap.nmax : factor === 'PWR' ? beforePower.ratedPower : beforeFactors[factor];
+  let to = factor === 'Nmax' ? afterCap.nmax : factor === 'PWR' ? afterPower.ratedPower : afterFactors[factor];
+  let tpsTo = factor === 'PWR' ? computeRates(clone, cfg).effectiveTps : afterFactors.tps;
   if (workspaceShortfall > 0 && addWorkers > 0) {
     // 工位不足时，按“工位够的话”展示预期变化，旁边会提示还差几个工位
     const potentialWorkers = beforeCap.workers + addWorkers;

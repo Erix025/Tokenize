@@ -30,6 +30,11 @@ export const MESSAGES_EN = {
   'formula.legendE': 'Education utilization',
   'formula.legendB': 'Organization bonus',
   'formula.legendM': 'Model burden',
+  'power.label': 'Power',
+  'power.note': 'Power limit = rated {rated} × output {output} × efficiency {efficiency} = {capacity}; base compute {base}',
+  'power.limited': 'Power limited — build more power facilities or improve output and efficiency',
+  'power.enough': 'Power sufficient',
+  'power.none': 'No power supply yet',
   'ledger.aria': 'Resources and sale ratio',
   'tokens.title': 'Token stock',
   'tokens.tag': 'For research',
@@ -173,6 +178,11 @@ export const MESSAGES_EN = {
           <p>Each milestone makes an old teaching method expire: after “Division”, Oral Teaching expires; after “Systems of Equations”, Apprenticeship expires; after “Matrix Multiplication”, Arithmetic Tutor expires. When one expires, the education level resets to 0 and E returns to 0.50; upgrade your social tier to switch to the new teaching method. Once the Mechanical Workshop opens, Mechanical Operation Training takes its place.</p>
         </section>
         <section>
+          <h3>Mechanical production and power</h3>
+          <p>Once the Mechanical Workshop opens, an operator’s price includes the person and the current machine; workspace capacity and operators are bought separately, existing people are kept and keep working, and there is no need to buy a machine for every worker. Education is rematched as equipment changes.</p>
+          <p>Leaving hand cranking unlocks independent power: power limit = rated power × output factor × efficiency, and actual compute = min(base compute, power limit). Power facilities add up, the output factor is fixed with no random fluctuation, expanding power raises limited compute, and excess power never creates output out of nothing.</p>
+        </section>
+        <section>
           <h3>Shop and facilities</h3>
           <p>The shop only sells items for your current social tier. Upgrading retires the previous tier’s items, but B-class bonuses you already bought remain active. Upgrading requires the matching mainline milestone and cash. Items are sorted with purchasable ones first, then by workforce, workspace, education and facilities.</p>
           <p>Each B-class facility has up to 5 levels, with its own level name and text. Maxing it out triggers a bonus effect: research discount, tier upgrade discount, education discount, slower shop price growth or extra workspace. Cards show the next level’s text and name plus the max-level effect.</p>
@@ -231,6 +241,7 @@ export const MESSAGES_EN = {
   'short.eduDrop': 'Edu drop −{n}',
 
   'shop.impactPrefix': 'Impact: ',
+  'shop.effectPower': 'Rated power +{n} per purchase',
   'shop.effectWorkers': '{factor} {name} +{n} per purchase',
   'shop.effectWorkspace': 'Workspace capacity +{n} per purchase (Nmax = min(tier cap, workspace capacity))',
   'shop.effectEducation': '{factor} {name} +{n} level(s) (closer to 1)',
