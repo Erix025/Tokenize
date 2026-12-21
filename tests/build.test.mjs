@@ -43,16 +43,27 @@ test('构建脚本：产物完整复制 src，附带合法 version.json，可通
       [...srcFiles, 'version.json'].sort(),
       'dist 应包含 src 的全部文件，并只多出 version.json',
     );
+    const stamp = 1700000000000;
     for (const file of srcFiles) {
       const [srcContent, distContent] = await Promise.all([
         readFile(join(srcDir, file)),
         readFile(join(distDir, file)),
       ]);
-      assert.ok(srcContent.equals(distContent), `dist/${file} 应与 src/${file} 完全一致`);
+      if (file.endsWith('.js') || file.endsWith('.html')) {
+        // 构建会给 HTML 资源引用和 JS 相对导入加上 ?v=stamp，去掉版本号后应与 src 一致
+        const stripVersion = (text) => text.split(`?v=${stamp}`).join('');
+        assert.equal(stripVersion(distContent.toString('utf8')), srcContent.toString('utf8'), `dist/${file} 去掉版本号后应与 src/${file} 一致`);
+      } else {
+        assert.ok(srcContent.equals(distContent), `dist/${file} 应与 src/${file} 完全一致`);
+      }
     }
+    const builtHtml = await readFile(join(distDir, 'index.html'), 'utf8');
+    assert.match(builtHtml, new RegExp(`\\.\\/js\\/ui\\.js\\?v=${stamp}`));
+    const builtUi = await readFile(join(distDir, 'js', 'ui.js'), 'utf8');
+    assert.match(builtUi, new RegExp(`from '\\.\\/engine\\.js\\?v=${stamp}'`));
 
     const version = JSON.parse(await readFile(join(distDir, 'version.json'), 'utf8'));
-    assert.deepEqual(version, { stamp: 1700000000000, builtAt: '2026-12-21T00:00:00.000Z' });
+    assert.deepEqual(version, { stamp, builtAt: '2026-12-21T00:00:00.000Z' });
 
     const summary = await verifyDist(distDir);
     assert.ok(summary.files >= srcFiles.length + 1);

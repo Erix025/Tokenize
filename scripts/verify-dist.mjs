@@ -107,7 +107,8 @@ export async function verifyDist(distDir = resolve(projectRoot, 'dist'), { check
       if (!specifier.startsWith('./') && !specifier.startsWith('../')) {
         throw new Error(`${file} 使用了浏览器无法解析的裸模块名 ${specifier}`);
       }
-      const target = resolve(baseDir, specifier);
+      const cleanSpecifier = specifier.split('#')[0].split('?')[0];
+      const target = resolve(baseDir, cleanSpecifier);
       if (!insideRoot(rootDir, target)) throw new Error(`${file} 的导入越出 dist：${specifier}`);
       const found = await statTarget(target);
       if (!found) throw new Error(`${file} 导入的文件不存在：${specifier}`);

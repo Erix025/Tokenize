@@ -27,6 +27,7 @@ import {
   translate,
   messageKeys,
   hasMessage,
+  isTranslatable,
   htmlLang,
 } from '../src/i18n/index.js';
 import { formatAmount, formatFactor, formatTps } from '../src/js/format.js';
@@ -66,6 +67,8 @@ test('界面文案：中英文语言列表、语言识别与插值', () => {
   assert.equal(translate('en', 'missing.key'), 'missing.key');
   assert.equal(hasMessage('en', 'help.body'), true);
   assert.equal(hasMessage('en', 'missing.key'), false);
+  assert.equal(isTranslatable('en', 'model.label'), true);
+  assert.equal(isTranslatable('en', 'missing.key'), false);
 });
 
 test('界面文案：中英文 key 集合一致，占位符一致，非空', () => {

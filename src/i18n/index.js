@@ -71,6 +71,11 @@ export function hasMessage(lang, key) {
   return Boolean(MESSAGES[lang] && Object.prototype.hasOwnProperty.call(MESSAGES[lang], key));
 }
 
+// 当前语言或回退语言里存在该 key 时才覆盖静态节点；避免新旧资源缓存错配时把 key 名直接显示出来
+export function isTranslatable(lang, key) {
+  return hasMessage(lang, key) || hasMessage(DEFAULT_LANG, key);
+}
+
 export function messageKeys(lang) {
   return Object.keys(MESSAGES[lang] || {});
 }
@@ -82,10 +87,10 @@ export function applyStaticTranslations(lang) {
   const t = (key, params) => translate(lang, key, params);
   document.documentElement.lang = htmlLang(lang);
   for (const node of document.querySelectorAll('[data-i18n]')) {
-    node.textContent = t(node.dataset.i18n);
+    if (isTranslatable(lang, node.dataset.i18n)) node.textContent = t(node.dataset.i18n);
   }
   for (const node of document.querySelectorAll('[data-i18n-html]')) {
-    node.innerHTML = t(node.dataset.i18nHtml);
+    if (isTranslatable(lang, node.dataset.i18nHtml)) node.innerHTML = t(node.dataset.i18nHtml);
   }
   for (const node of document.querySelectorAll('[data-i18n-attr]')) {
     for (const pair of node.dataset.i18nAttr.split(';')) {
@@ -93,7 +98,7 @@ export function applyStaticTranslations(lang) {
       if (sep === -1) continue;
       const attr = pair.slice(0, sep).trim();
       const key = pair.slice(sep + 1).trim();
-      if (attr && key) node.setAttribute(attr, t(key));
+      if (attr && key && isTranslatable(lang, key)) node.setAttribute(attr, t(key));
     }
   }
 }
