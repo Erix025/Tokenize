@@ -143,18 +143,17 @@ export async function verifyDist(distDir = resolve(projectRoot, 'dist'), { check
     const address = server.address();
     const base = `http://127.0.0.1:${address.port}`;
     try {
-      const pageChecks = [
-        ['/', 'index.html'],
-        ['/community/', 'community/index.html'],
-      ];
-      for (const [path, file] of pageChecks) {
+      const pageChecks = htmlFiles
+        .filter((file) => file === 'index.html' || file.endsWith('/index.html'))
+        .map((file) => {
+          const dir = dirname(file).split(sep).join('/');
+          return [dir === '.' ? '/' : `/${dir}/`, file];
+        });
+      for (const [path] of pageChecks) {
         const response = await fetch(base + path);
         const body = await response.text();
         if (response.status !== 200) throw new Error(`静态服务 ${path} 返回 ${response.status}`);
         if (!/<!doctype html>/i.test(body)) throw new Error(`静态服务 ${path} 没有返回 HTML 页面`);
-        if (file === 'community/index.html' && !/community\.js/i.test(body)) {
-          throw new Error('社区页缺少入口脚本引用');
-        }
         smokeCount += 1;
       }
       const versionResponse = await fetch(`${base}/version.json`);

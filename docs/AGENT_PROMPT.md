@@ -35,6 +35,7 @@
 - 所有用户可见的内容与界面文案必须同时提供中英文：内容英文补在 src/content/locales/en.js（按条目 id / tier 对应），界面文案成对写在 src/i18n/messages.zh.js 和 src/i18n/messages.en.js。新增或修改内容、帮助弹窗、社区页时同步更新，并确认 `npm test` 通过。
 - 改数值或规则后必须补充或更新 tests/ 下的测试，并运行 `npm test` 与 `npm run simulate`。
 - 涉及界面改动时，在桌面（> 960px）和手机（≤ 960px）尺寸下检查。
+- 分支流程：从最新 `dev` 切独立分支，PR 指向 `dev`；不要直接推送 `main` 或 `dev`。`dev` 是集成分支（预览在 `/Tokenize/dev/`），`main` 只用于版本发布。
 - 如果用户想做自己的故事线，fork 后可以自由改配置；如果是要合入主线，请遵守 docs/CONTRIBUTING.md 的 PR 类型和约定。
 - 不要执行 git push；不要提交 dist/、node_modules/ 或临时文件。
 
@@ -80,6 +81,7 @@ Rules:
 - Every user-facing content string and UI label must ship in both Chinese and English: add English content to src/content/locales/en.js (keyed by id / tier) and pair UI copy in src/i18n/messages.zh.js and src/i18n/messages.en.js. Update both when editing content, the Help modal or the community page, and make sure `npm test` passes.
 - After changing values or rules, add or update tests under tests/ and run `npm test` and `npm run simulate`.
 - For UI changes, verify both desktop (> 960px) and mobile (≤ 960px) layouts.
+- Branch workflow: cut a dedicated branch from the latest `dev` and open PRs against `dev`; never push directly to `main` or `dev`. `dev` is the integration branch (preview at `/Tokenize/dev/`), while `main` is reserved for releases.
 - For a user's own storyline, they can fork and change configuration freely; for mainline PRs, follow the PR types and conventions in docs/CONTRIBUTING.en.md.
 - Do not git push; do not commit dist/, node_modules/ or temporary files.
 

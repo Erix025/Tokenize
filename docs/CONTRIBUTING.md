@@ -42,7 +42,7 @@ npm run simulate  # 五种玩法的自动通关模拟 + 随机压力测试
 
 ### 直接改主线
 
-Fork 本仓库，从 `main` 切出分支，按改动类型选择 PR 模板：
+Fork 本仓库，从 `dev` 切出分支，PR 指向 `dev`，按改动类型选择 PR 模板：
 
 | 改动类型 | 模板文件 | 新建 PR 时在 URL 后加 |
 | --- | --- | --- |
@@ -53,7 +53,7 @@ Fork 本仓库，从 `main` 切出分支，按改动类型选择 PR 模板：
 | 友情链接：加入 fork 故事线 | `fork-gallery.md` | `?template=fork-gallery.md` |
 
 比如打开：
-`https://github.com/Erix025/Tokenize/compare/main...你的分支?expand=1&template=gameplay.md`
+`https://github.com/Erix025/Tokenize/compare/dev...你的分支?expand=1&template=gameplay.md`
 
 也可以直接新建 PR，在正文顶部说明用了哪类模板。默认模板在 `.github/pull_request_template.md`。
 
@@ -95,7 +95,7 @@ Fork 本仓库，从 `main` 切出分支，按改动类型选择 PR 模板：
 收录流程：
 
 1. 编辑你 fork 里的 `src/community/forks.json`，在数组里新增一条
-2. 提 PR，使用 [友情链接模板](https://github.com/Erix025/Tokenize/compare/main...你的分支?expand=1&template=fork-gallery.md)
+2. 提 PR，使用 [友情链接模板](https://github.com/Erix025/Tokenize/compare/dev...你的分支?expand=1&template=fork-gallery.md)
 3. 维护者会做一次轻量审查
 
 `forks.json` 条目字段：
@@ -125,6 +125,7 @@ Fork 本仓库，从 `main` 切出分支，按改动类型选择 PR 模板：
 
 ## 开发约定
 
+- **分支模型**：`main` 是稳定发布分支，`dev` 是集成分支；功能分支从 `dev` 切出并提 PR 到 `dev`，合并前需通过 `test` 和 `build` 必需检查。`main` 与 `dev` 都受保护，不要直接推送
 - **中英文双语（必需）**：所有用户可见的内容和界面文案都必须同时提供中文和英文。内容中文写在 `src/content/`，英文写在 `src/content/locales/en.js`（按条目 `id`，社会层级按 `tier` 对应）；界面文案成对写在 `src/i18n/messages.zh.js` 和 `src/i18n/messages.en.js`，两边 key 与 `{占位符}` 必须一致。新增内容条目、修改文案、更新帮助弹窗和社区页时都要同步补齐两种语言；`npm test` 会拦截漏翻、key 不一致和英文里残留的中文
 - **零依赖**：不引入 npm 依赖、构建工具或外部 CDN 资源；所有资源使用相对路径，保证 GitHub Pages 和本地静态服务器都能直接运行
 - **纯本地**：主分支不包含云端同步、账号或后端；需要的话请在自己的 fork 里实现

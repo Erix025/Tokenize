@@ -2,7 +2,7 @@ name: Deploy GitHub Pages
 
 on:
   push:
-    branches: [main]
+    branches: [main, dev]
   workflow_dispatch:
 
 permissions:
@@ -17,24 +17,50 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout main (stable)
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: stable
+      - name: Checkout dev (preview)
+        uses: actions/checkout@v4
+        with:
+          ref: dev
+          path: preview
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Unit tests
-        run: npm test
-      - name: Balance simulation
-        run: npm run simulate
-      - name: Build
-        run: npm run build
-      - name: Verify dist and static serving
-        run: npm run verify
+      - name: Test and build stable
+        working-directory: stable
+        run: |
+          npm test
+          npm run simulate
+          npm run build
+          npm run verify
+      - name: Test and build preview
+        working-directory: preview
+        run: |
+          npm test
+          npm run simulate
+          npm run build
+          npm run verify
+      - name: Assemble Pages site
+        run: |
+          mkdir -p site/dev
+          cp -R stable/dist/. site/
+          cp -R preview/dist/. site/dev/
+          test -f site/index.html
+          test -f site/community/index.html
+          test -f site/dev/index.html
+          test -f site/dev/version.json
+      - name: Verify combined Pages site
+        run: node stable/scripts/verify-dist.mjs site
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: dist
+          path: site
   deploy:
     environment:
       name: github-pages

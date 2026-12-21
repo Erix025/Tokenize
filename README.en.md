@@ -19,6 +19,7 @@ Chapter One, **Stage 0: The Age of Human Computation**, is playable today. The e
 ## Just want to play?
 
 - Play online (GitHub Pages): **https://erix025.github.io/Tokenize/**
+- Development preview (`dev` branch): **https://erix025.github.io/Tokenize/dev/**
 - Community storylines: **https://erix025.github.io/Tokenize/community/**
 
 Open the page and click “Claim your first pair of hands for 0”. Progress is saved automatically in the current browser; clearing site data or switching browsers loses it.
@@ -138,7 +139,7 @@ See the [Extending Guide](./docs/EXTENDING.en.md) for the full field reference a
 
 ## Deploy to GitHub Pages
 
-The repository includes `.github/workflows/pages.yml`, which tests, builds `dist/` and deploys on every push to `main`.
+The repository includes `.github/workflows/pages.yml`, which tests and builds on every push to `main` or `dev`, then deploys `main` to `/Tokenize/` and the `dev` preview to `/Tokenize/dev/`. Open day-to-day PRs against `dev`.
 
 For the first deployment:
 

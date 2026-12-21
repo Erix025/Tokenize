@@ -42,7 +42,7 @@ Use the [Gameplay & UX template](https://github.com/Erix025/Tokenize/issues/new?
 
 ### Send a PR to the mainline
 
-Fork the repository, branch from `main`, and pick a PR template based on the change:
+Fork the repository, branch from `dev`, open the PR against `dev`, and pick a PR template based on the change:
 
 | Change type | Template | Append to PR URL |
 | --- | --- | --- |
@@ -53,7 +53,7 @@ Fork the repository, branch from `main`, and pick a PR template based on the cha
 | Fork gallery entry | `fork-gallery.md` | `?template=fork-gallery.md` |
 
 For example:
-`https://github.com/Erix025/Tokenize/compare/main...your-branch?expand=1&template=gameplay.md`
+`https://github.com/Erix025/Tokenize/compare/dev...your-branch?expand=1&template=gameplay.md`
 
 The default template is `.github/pull_request_template.md`.
 
@@ -92,7 +92,7 @@ The community page at `https://erix025.github.io/Tokenize/community/` reads `src
 Process:
 
 1. Add one entry to `src/community/forks.json` in your fork
-2. Open a PR using the [Fork gallery template](https://github.com/Erix025/Tokenize/compare/main...your-branch?expand=1&template=fork-gallery.md)
+2. Open a PR using the [Fork gallery template](https://github.com/Erix025/Tokenize/compare/dev...your-branch?expand=1&template=fork-gallery.md)
 3. The maintainer does a light review
 
 Entry fields:
@@ -122,6 +122,7 @@ Stars are only used for sorting on the community page and do not affect listing.
 
 ## Development conventions
 
+- **Branch model**: `main` is the stable release branch and `dev` is the integration branch; cut feature branches from `dev` and open PRs against `dev`, with required `test` and `build` checks. Both `main` and `dev` are protected and must not be pushed to directly
 - **Bilingual Chinese/English (required)**: every user-facing content string and UI label must exist in both Chinese and English. Chinese content lives in `src/content/`; English lives in `src/content/locales/en.js` (keyed by entry `id`, `tier` for social tiers). UI copy is paired in `src/i18n/messages.zh.js` and `src/i18n/messages.en.js` with identical keys and `{placeholders}`. New content entries, copy edits, the Help modal and the community page must update both languages together; `npm test` catches missing translations, key mismatches and Chinese left in English
 - **Zero dependencies**: do not add npm packages, build tools or external CDN assets; everything uses relative paths so it works on GitHub Pages and a plain static server
 - **Local-first**: the main branch does not include cloud sync, accounts or a backend; add those in your own fork
