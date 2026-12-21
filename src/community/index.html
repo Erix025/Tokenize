@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#efe6cf">
+  <title>Tokenize · 社区故事线</title>
+  <link rel="stylesheet" href="./community.css">
+</head>
+<body>
+  <header class="page-head">
+    <div class="head-text">
+      <a class="back-link" href="../">← 回到主线游戏</a>
+      <h1>Tokenize · 社区故事线</h1>
+      <p class="subtitle">Community Storylines · 用同一套引擎写出的不同故事</p>
+    </div>
+    <nav class="head-links" aria-label="社区链接">
+      <a href="https://github.com/Erix025/Tokenize" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+      <a class="primary" href="https://github.com/Erix025/Tokenize/blob/main/docs/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">提交故事线</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="controls" aria-label="搜索与排序">
+      <label class="control search-control">
+        <span>搜索</span>
+        <input id="search" type="search" placeholder="按名称、作者、标签、简介搜索…" autocomplete="off">
+      </label>
+      <label class="control sort-control">
+        <span>排序</span>
+        <select id="sort">
+          <option value="stars">Star 最多</option>
+          <option value="name">名称 A–Z</option>
+          <option value="author">作者 A–Z</option>
+        </select>
+      </label>
+      <span class="count" id="count" aria-live="polite"></span>
+    </section>
+
+    <section class="cards" id="cards" aria-live="polite"></section>
+    <p class="empty" id="empty" hidden>没有找到匹配的故事线，换个关键词试试。</p>
+    <p class="load-error" id="load-error" hidden></p>
+
+    <section class="contribute">
+      <h2>想让你的故事线出现在这里？</h2>
+      <p>
+        Fork 本仓库，保留玩法引擎，在 <code>src/content/</code> 和 <code>src/js/scratchpad.js</code>
+        里加入你的阶段、科技、商品、故事和插画，再把页面部署到自己的 GitHub Pages。
+        完成后使用「友情链接 / Fork gallery」PR 模板修改 <code>src/community/forks.json</code>。
+      </p>
+      <p>我们只做轻量审查：故事线完整、能独立游玩、没有死链，看起来好玩就会收录。不同的故事方向都欢迎。</p>
+      <p class="small">
+        收录规则和字段说明见 <a href="https://github.com/Erix025/Tokenize/blob/main/docs/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">CONTRIBUTING.md</a>。
+        Star 数会从 GitHub API 实时读取，并按 Star 降序排列；接口限流时使用静态列表里的数字。
+      </p>
+    </section>
+  </main>
+
+  <footer class="page-foot">
+    <a href="../">主线游戏</a>
+    <span>·</span>
+    <a href="https://github.com/Erix025/Tokenize" target="_blank" rel="noopener noreferrer">源码仓库</a>
+    <span>·</span>
+    <a href="https://github.com/Erix025/Tokenize/blob/main/docs/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">贡献指南</a>
+  </footer>
+
+  <script type="module" src="./community.js"></script>
+</body>
+</html>

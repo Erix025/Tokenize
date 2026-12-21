@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 社区故事线 / Community storylines
+    url: https://erix025.github.io/Tokenize/community/
+    about: 看看别人写的故事线，或提交自己的故事线。
+  - name: 贡献指南 / Contributing guide
+    url: https://github.com/Erix025/Tokenize/blob/main/docs/CONTRIBUTING.md
+    about: 开发约定、PR 类型与投稿流程。

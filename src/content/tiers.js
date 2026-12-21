@@ -1,0 +1,65 @@
+// 社会组织层级：受主线科技里程碑约束，用现金升级。
+// milestoneTechs：升级到该层级需要完成的主线科技（全部完成）。
+// upgradeCost：从上一层级升级到该层级的花费（第 1 层为 0）。
+// tierCapacity：该层级的最大可组织人力 C_tier。
+// items：该层级解锁的商店商品 id（升级后才展示和可买）。
+export const SOCIAL_TIERS = [
+  {
+    tier: 1,
+    id: '0A',
+    name: '个体与聚集',
+    blurb: '一个人、一双手，身边开始聚起帮手。',
+    milestoneTechs: [],
+    upgradeCost: 0,
+    tierCapacity: 4,
+    items: ['helper', 'labor-spot', 'fire-pit', 'shelter'],
+  },
+  {
+    tier: 2,
+    id: '0B',
+    name: '原始计算小组',
+    blurb: '有人记录、有人教学，数字第一次走出个人的脑子。',
+    milestoneTechs: ['place-value'],
+    upgradeCost: 100,
+    tierCapacity: 9,
+    scene: 'group',
+    story: '火塘边的人多了起来。有人记数，有人教学，数字第一次走出个人的脑子，长桌两旁开始坐满会写符号的人。',
+    items: ['calculator', 'long-table', 'storage-rack', 'bookkeeping', 'paper-supply', 'oral-teaching'],
+  },
+  {
+    tier: 3,
+    id: '0C',
+    name: '计算班组',
+    blurb: '有了组长、流程和学徒，多人开始稳定协作。',
+    milestoneTechs: ['division'],
+    upgradeCost: 3500,
+    tierCapacity: 16,
+    scene: 'team',
+    story: '有了小组长、任务木牌和学徒制，一群人的手第一次按同一个节奏计算。算错了有人校，算慢了有人催。',
+    items: ['apprentice-calc', 'workstation-expand', 'crew-management', 'apprenticeship', 'crew-welfare'],
+  },
+  {
+    tier: 4,
+    id: '0D',
+    name: '手工计算作坊',
+    blurb: '抄写、校对、分工、轮班，作坊开始成体系。',
+    milestoneTechs: ['systems'],
+    upgradeCost: 120000,
+    tierCapacity: 26,
+    scene: 'workshop',
+    story: '作坊有了屋顶、分工和轮班。抄写、校对、列式各归各岗，纸张管够，计算从零散的手艺变成了一门体面的行当。',
+    items: ['workshop-calc', 'site-expand', 'arithmetic-tutor', 'workshop-management', 'workshop-operations'],
+  },
+  {
+    tier: 5,
+    id: '0E',
+    name: '人工计算工坊',
+    blurb: '多班组协同，把矩阵运算拆成一道道工序。',
+    milestoneTechs: ['matrix-multiplication'],
+    upgradeCost: 1800000,
+    tierCapacity: 40,
+    scene: 'factory',
+    story: '多班组在同一间大工坊里协同，任务拆成小份，沿着流水线一站站往前传。人力计算走到了它的巅峰，也第一次摸到了自己的上限。',
+    items: ['skilled-calc', 'multi-team-workshop', 'workshop-expand', 'skilled-apprentice', 'factory-management', 'factory-support'],
+  },
+];

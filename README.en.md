@@ -1,0 +1,162 @@
+# Tokenize
+
+[中文](./README.md) | English
+
+> Turn human computation into a paper workshop that produces Tokens.
+
+![Tokenize preview](./docs/preview.png)
+
+## Our story
+
+An alien civilization hands humanity a batch of un-inferred model weights and a purchase API. They do not care how we compute, only that Tokens keep flowing into the model and results keep coming out.
+
+So humanity starts from the humblest place: ten fingers, a bundle of sticks, knots on a rope, the first notch on a bone. Then come numerals, place value and written expressions, multiplication, fractions, decimals and equations, matrices and pipelines. One person's scratchpad grows into a crew, then into a workshop with roles, teaching and shifts, and finally into a self-running workshop of human computation that feeds manual inference into the model.
+
+That is Tokenize: an incremental game about how computation gets organized, and a scratchpad nobody has finished writing yet.
+
+Chapter One, **Stage 0: The Age of Human Computation**, is playable today. The eras after it — mechanical, electronic, networked, model inference — and all parallel storylines are left for the community to write together. The mainline keeps moving forward under the maintainer; anyone is also welcome to fork their own storyline and link it back through the community gallery.
+
+## Just want to play?
+
+- Play online (GitHub Pages): **https://erix025.github.io/Tokenize/**
+- Community storylines: **https://erix025.github.io/Tokenize/community/**
+
+Open the page and click “Claim your first pair of hands for 0”. Progress is saved automatically in the current browser; clearing site data or switching browsers loses it.
+
+> If the online link does not work yet, the repository has not been pushed or GitHub Pages has not been enabled. Follow “Deploy to GitHub Pages” below, or run it locally.
+
+## Run locally
+
+Requires Node.js 22. There are no third-party dependencies:
+
+```sh
+npm run build     # copy the game and community page to dist/
+npm run serve     # open http://127.0.0.1:4173/
+npm test          # unit tests
+npm run simulate  # automated playthroughs and stress test
+```
+
+Local preview runs at `http://127.0.0.1:4173/`, and the community page is at `http://127.0.0.1:4173/community/`. Append `?debug=1` to expose `window.__tokenize` (`snapshot()`, `replaceState()`, `factors()`, `library()`, `save()`, etc.) in the console.
+
+## Let an AI agent start it for you
+
+Copy this prompt into any coding agent (the full version is in [AGENT_PROMPT.md](./docs/AGENT_PROMPT.md)):
+
+```text
+You are working in the Tokenize repository: a zero-dependency, front-end-only local incremental game (Node.js 22).
+First run `npm test` and `npm run simulate` to confirm the baseline, then run `npm run build && npm run serve`,
+and open http://127.0.0.1:4173/ in a browser. Briefly introduce the gameplay to the user in a few sentences first,
+then play and check the UI.
+If the user asks you to change gameplay or content, read README.md and docs/CONTRIBUTING.md, docs/ROADMAP.md first;
+only edit files in this repository and content data under src/content/, keep it dependency-free,
+do not add a backend or cloud sync, and do not git push.
+```
+
+## Gameplay at a glance
+
+- You run a computation workshop that produces Tokens: keep some for research, sell some to the alien civilization for cash.
+- Spend Tokens at the Research Institute to master new mathematical methods and change how your calculators work; spend cash in the shop to hire people, expand workspaces, teach and furnish the organization.
+- Education, organization and social tiers determine how much of each new method actually gets used. Every mainline breakthrough and social-tier upgrade brings new changes and story.
+- Progress is saved in your browser, and the notebook can keep multiple independent drafts. The Help button in the top-right has the full rules; the Journey view lets you revisit every step and the scratchpad used at the time.
+
+## How to contribute
+
+Whether it is fixing a bug, tuning a number, or writing a whole new world, you are welcome. Pick a direction:
+
+- **Framework & engineering**: engine, saves, build, tests, offline play, performance and accessibility
+- **Interaction & UX**: layout, controls, onboarding, feedback and mobile polish
+- **Gameplay & balance**: new mechanics, side tracks, value curves, economy and pacing
+- **Stability**: reproduce bugs, fix edge cases, add regression tests and keep old saves compatible
+- **Story & content**: new eras, technologies, shop items, copy, illustrations and worldbuilding
+- **Your own storyline**: fork the repository, write a complete storyline in `src/content/`, then apply to list it on the community page, where storylines are searchable and sorted by stars
+
+If you are not sure where to start, check the near-term plan in the [Roadmap](./docs/ROADMAP.en.md). Development conventions, issue/PR templates and listing criteria live in the [Contributing Guide](./docs/CONTRIBUTING.en.md). For AI agents helping with content or storylines, point them to the prompts in [docs/AGENT_PROMPT.md](./docs/AGENT_PROMPT.md).
+
+## Project layout
+
+```text
+docs/
+├── preview.png           # README preview image
+├── CONTRIBUTING.md / CONTRIBUTING.en.md  # contributing guide (conventions, issue/PR templates, gallery criteria)
+├── ROADMAP.md / ROADMAP.en.md            # mainline roadmap
+├── EXTENDING.md / EXTENDING.en.md        # field reference and minimal examples
+└── AGENT_PROMPT.md       # prompts for AI agents
+src/
+├── index.html            # main game page
+├── style.css
+├── content/              # story, tech, items, values and rule parameters (edit here for forks)
+│   ├── economy.js        # economy and formula parameters
+│   ├── stages.js         # stages and sub-stages
+│   ├── tiers.js          # social tiers, upgrade stories and scene references
+│   ├── technologies.js   # technology tree (mainline and side tracks)
+│   ├── shop.js           # shop items and facilities
+│   ├── legacy.js         # legacy facility migration table
+│   └── index.js          # assembles and exports DEFAULT_CONFIG
+├── community/            # standalone community storyline page
+│   ├── index.html
+│   ├── community.css
+│   ├── community.js
+│   └── forks.json        # curated storyline list
+└── js/
+    ├── engine.js         # pure logic: formulas, tick, purchases, research, saves
+    ├── saves.js          # local notebook: multiple drafts, migration
+    ├── format.js         # number formatting
+    ├── scratchpad.js     # scratchpad illustrations and tier scenes
+    └── ui.js             # DOM rendering and interaction
+scripts/
+├── build.mjs             # src/ → dist/
+├── serve.mjs             # local static preview server
+└── simulate.mjs          # automated playthroughs and stress test
+tests/
+├── engine.test.mjs
+├── saves.test.mjs
+└── community.test.mjs
+.github/
+├── workflows/            # CI and GitHub Pages deployment
+├── ISSUE_TEMPLATE/
+└── PULL_REQUEST_TEMPLATE/
+```
+
+## Wanna add something new?
+
+You do not need to understand the engine or UI code. Tech, items, stories and values live in `src/content/`, and scratchpad/tier illustrations live in `src/js/scratchpad.js`. After editing, run `npm test` and `npm run simulate`.
+
+- Add a technology: copy an existing entry in `src/content/technologies.js` and change its name, cost, description and effect
+- Add a shop item: add an entry in `src/content/shop.js` and include its `id` in the matching tier's `items` in `src/content/tiers.js`
+- Write your own storyline: edit stages, tiers and copy in `src/content/`; add new illustrations in `src/js/scratchpad.js`
+
+See the [Extending Guide](./docs/EXTENDING.en.md) for the full field reference and minimal examples. If you prefer not to edit code yourself, give the [AI agent prompt](./docs/AGENT_PROMPT.md) to an agent and ask it to make the change.
+
+## Deploy to GitHub Pages
+
+The repository includes `.github/workflows/pages.yml`, which tests, builds `dist/` and deploys on every push to `main`.
+
+For the first deployment:
+
+1. In **Settings → Pages → Build and deployment**, set **Source** to **GitHub Actions**
+2. Push to `main` (or manually run `Deploy GitHub Pages` in **Actions**)
+
+The site will be available at `https://<your-github-username>.github.io/Tokenize/`. Fork the repository and enable Pages to deploy your own storyline. Everything uses relative paths, with no server or environment variables required.
+
+## Local saves and cloud sync
+
+The community edition is local-only and **does not include cloud sync**: progress is stored in your browser's `localStorage`. If you want accounts, cloud saves or analytics, implement them in your own fork; the old cloud sync code is not part of the main branch.
+
+## Roadmap
+
+The maintainer's plan for the main branch is in [docs/ROADMAP.en.md](./docs/ROADMAP.en.md) (Chinese: [docs/ROADMAP.md](./docs/ROADMAP.md)). It is not a contract and does not restrict forks — open an issue to discuss different ideas or build your own storyline.
+
+## More documents
+
+- [中文 README](./README.md)
+- [Contributing guide](./docs/CONTRIBUTING.en.md) / [中文](./docs/CONTRIBUTING.md)
+- [Roadmap](./docs/ROADMAP.en.md) / [中文](./docs/ROADMAP.md)
+- [Extending guide](./docs/EXTENDING.en.md) / [中文](./docs/EXTENDING.md)
+- [AI agent prompts](./docs/AGENT_PROMPT.md)
+- [Issue templates](https://github.com/Erix025/Tokenize/issues/new/choose)
+- [Community storylines](https://erix025.github.io/Tokenize/community/)
+- [License](./LICENSE)
+
+## License
+
+This project is licensed under the [PolyForm Noncommercial License 1.0.0](./LICENSE): noncommercial use, modification and distribution are permitted, and **commercial use is prohibited**. Forks, noncommercial storylines and classroom use are welcome; for commercial licensing, contact the maintainer. The full terms in [LICENSE](./LICENSE) govern.
