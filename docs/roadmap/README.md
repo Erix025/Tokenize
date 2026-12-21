@@ -2,6 +2,8 @@
 
 [路线图](../ROADMAP.md) · [Roadmap](../ROADMAP.en.md)
 
+[Milestone 开发规范 / Development workflow](development-workflow.md)
+
 版本说明一次发布交付什么，时代说明游戏如何演进。两者通过链接关联。一个版本可以覆盖多个时代，同一个时代也可以分多次发布。
 
 Releases describe what ships together. Stages describe how the game evolves. Link them so a release can span several stages and a stage can evolve across releases.
