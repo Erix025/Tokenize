@@ -56,6 +56,7 @@ npm run simulate  # 玩法自动通关模拟与压力测试
 - 用 Token 在研究所掌握新的数学方法，让计算员的工作方式不断变化；用现金在商店招人、扩建工位、办学和置办设施。
 - 教育、组织和社会层级决定了新方法能被用上多少。每一次主线跨越和社会层级升级都会带来新的变化与故事。
 - 进度保存在浏览器本地，草稿本可以同时开多页。右上角的「帮助」里有完整规则，「来时路」可以回看走过的每一步和当时的草稿纸。
+- 界面与第零阶段内容支持中英文双语：点右上角语言按钮切换，也可以用 `?lang=en` 直接打开英文版，社区页同样支持。之后新增的项目内容都要求同时提供中英文。
 
 ## 怎么贡献
 
@@ -65,7 +66,7 @@ npm run simulate  # 玩法自动通关模拟与压力测试
 - **交互与体验**：界面、操作手感、新手引导、反馈提示和移动端适配
 - **玩法与平衡**：新机制、支线、数值曲线、经济与节奏
 - **稳定性修复**：复现 bug、修复边界情况、补回归测试、保持旧存档兼容
-- **故事与内容**：新的时代、科技、商品、文案、插画和世界观设定
+- **故事与内容**：新的时代、科技、商品、文案、插画和世界观设定（新增内容需同时提供中英文）
 - **自己的故事线**：Fork 仓库，在 `src/content/` 里写一条完整的故事线；完成后可以申请加入社区故事线页面，页面会按 Star 排序并支持搜索
 
 不知道从哪里下手，可以先看 [路线图](./docs/ROADMAP.md) 里的近期计划。开发约定、各类 Issue / PR 模板、友情链接收录标准都放在 [贡献指南](./docs/CONTRIBUTING.md) 里；想让 AI agent 帮忙改内容或写故事线时，把 [启动提示](./docs/AGENT_PROMPT.md) 里的 prompt 交给它读即可。
@@ -82,7 +83,8 @@ docs/
 src/
 ├── index.html            # 游戏主页面
 ├── style.css
-├── content/              # 故事、科技、商品、数值与规则参数（写故事线主要改这里）
+├── content/              # 故事、科技、商品、数值与规则参数（写故事线主要改这里，中文）
+│   ├── locales/en.js     # 内容英文覆盖层（新增或修改内容必须同步补）
 │   ├── economy.js        # 经济与公式参数
 │   ├── stages.js         # 阶段与子阶段
 │   ├── tiers.js          # 社会层级、升级故事与插画引用
@@ -95,6 +97,10 @@ src/
 │   ├── community.css
 │   ├── community.js
 │   └── forks.json        # 收录的故事线列表
+├── i18n/                 # 语言检测、翻译函数与界面文案
+│   ├── index.js
+│   ├── messages.zh.js
+│   └── messages.en.js
 └── js/
     ├── engine.js         # 纯逻辑：公式、tick、购买、科研、容量、教育、存档清洗
     ├── saves.js          # 草稿本：多存档增删改、清洗、旧存档迁移
@@ -121,9 +127,10 @@ tests/
 
 扩展 Tokenize 不需要懂引擎或界面代码。科技、商品、故事和数值都在 `src/content/` 里，草稿纸示意图和层级插画在 `src/js/scratchpad.js` 里，改完运行 `npm test` 和 `npm run simulate` 即可。
 
-- 加一条科技：在 `src/content/technologies.js` 里复制一条已有条目，改成你的名字、成本、描述和效果
-- 加一件商品：在 `src/content/shop.js` 加一条，并把它的 `id` 写进 `src/content/tiers.js` 对应层级的 `items`
+- 加一条科技：在 `src/content/technologies.js` 里复制一条已有条目，改成你的名字、成本、描述和效果，并在 `src/content/locales/en.js` 补上英文
+- 加一件商品：在 `src/content/shop.js` 加一条，并把它的 `id` 写进 `src/content/tiers.js` 对应层级的 `items`，同时在 `locales/en.js` 补英文
 - 写自己的故事线：改 `src/content/` 里的阶段、层级和文案，新插画放在 `src/js/scratchpad.js`
+- 改界面文案：成对更新 `src/i18n/messages.zh.js` 和 `src/i18n/messages.en.js`；`npm test` 会检查中英文是否齐全
 
 完整的字段说明和最小示例见 [扩展指南](./docs/EXTENDING.md)。不想自己动手，也可以把 [AI 启动提示](./docs/AGENT_PROMPT.md) 发给 agent，让它帮你改。
 

@@ -1,6 +1,9 @@
 // 计算员草稿纸的示意图渲染器。
 // 配置里每个主线科技带一个 scratchpad: { template, title, caption, data }，
 // 这里按 template 把 data 画成手绘风格的小图。新增模板只需在这里加一个分支。
+import { translate } from '../i18n/index.js';
+
+const T = (lang) => (key, params) => translate(lang, key, params);
 
 function esc(value) {
   return String(value)
@@ -84,7 +87,8 @@ const RENDERERS = {
     );
   },
 
-  matching(data) {
+  matching(data, lang = 'zh') {
+    const tr = T(lang);
     const pairs = data.pairs || 4;
     const rows = [];
     for (let i = 0; i < pairs; i += 1) {
@@ -97,8 +101,8 @@ const RENDERERS = {
     }
     return svg(
       '0 0 300 150',
-      `<text class="sp-text sp-small" x="78" y="22">${esc(data.leftLabel || '物')}</text>
-       <text class="sp-text sp-small" x="238" y="22">${esc(data.rightLabel || '刻痕')}</text>
+      `<text class="sp-text sp-small" x="78" y="22">${esc(data.leftLabel || tr('scratch.matchingLeft'))}</text>
+       <text class="sp-text sp-small" x="238" y="22">${esc(data.rightLabel || tr('scratch.matchingRight'))}</text>
        ${rows.join('')}`,
     );
   },
@@ -128,7 +132,8 @@ const RENDERERS = {
     return svg('0 0 300 150', parts.join(''));
   },
 
-  knots(data) {
+  knots(data, lang = 'zh') {
+    const tr = T(lang);
     const knots = data.knots || 5;
     const rope = 'M18 86 C 52 50, 86 116, 124 82 S 190 48, 226 84 S 272 112, 288 80';
     const dots = [];
@@ -144,11 +149,12 @@ const RENDERERS = {
       '0 0 300 150',
       `<path class="sp-stroke sp-thick sp-rope" d="${rope}" />
        ${dots.join('')}
-       <text class="sp-text sp-small" x="150" y="136">${esc(data.label || `${knots} 个结`)}</text>`,
+       <text class="sp-text sp-small" x="150" y="136">${esc(data.label || tr('scratch.knotsLabel', { count: knots }))}</text>`,
     );
   },
 
-  notches(data) {
+  notches(data, lang = 'zh') {
+    const tr = T(lang);
     const count = data.notches || 7;
     const marks = [];
     for (let i = 0; i < count; i += 1) {
@@ -162,7 +168,7 @@ const RENDERERS = {
       `<path class="sp-stroke sp-fill sp-bone" d="M48 44 C 30 34, 22 58, 36 72 C 22 88, 32 112, 52 100 C 70 112, 100 108, 120 102 L 236 102 C 258 110, 280 104, 280 86 C 294 72, 288 48, 268 46 C 260 30, 234 30, 222 44 L 68 44 Z" />
        <path class="sp-stroke sp-thin" d="M70 60 L228 60" />
        ${marks.join('')}
-       <text class="sp-text sp-small" x="150" y="132">刻痕 ${count} 道</text>`,
+       <text class="sp-text sp-small" x="150" y="132">${esc(tr('scratch.notchesCount', { count }))}</text>`,
     );
   },
 
@@ -178,7 +184,8 @@ const RENDERERS = {
     return `<div class="sp sp-symbols">${items.join('')}</div>`;
   },
 
-  zero(data) {
+  zero(data, lang = 'zh') {
+    const tr = T(lang);
     const highlight = data.highlight ?? data.digits.indexOf(0);
     return `
       <div class="sp sp-place">
@@ -193,7 +200,7 @@ const RENDERERS = {
             )
             .join('')}
         </div>
-        <p class="sp-mini-note">十位空着就写 <b>0</b> 占位：<b>205</b> 和 25 才分得清。</p>
+        <p class="sp-mini-note">${tr('scratch.zeroNote')}</p>
       </div>`;
   },
 
@@ -212,13 +219,14 @@ const RENDERERS = {
       </div>`;
   },
 
-  writtenExpr(data) {
+  writtenExpr(data, lang = 'zh') {
+    const tr = T(lang);
     return `
       <div class="sp sp-lines">
         ${(data.lines || [])
           .map((line) => `<div class="sp-line sp-eq-line">${esc(line)}</div>`)
           .join('')}
-        <p class="sp-mini-note">每一步都写成一行，别人也能照着复核。</p>
+        <p class="sp-mini-note">${tr('scratch.writtenNote')}</p>
       </div>`;
   },
 
@@ -246,23 +254,25 @@ const RENDERERS = {
       </div>`;
   },
 
-  division(data) {
+  division(data, lang = 'zh') {
+    const tr = T(lang);
     const steps = (data.steps || []).map((s) => `<div class="sp-step-line">${esc(s)}</div>`).join('');
     return `
       <div class="sp sp-division">
-        <div class="sp-div-top">商 <b>${esc(data.quotient)}</b></div>
+        <div class="sp-div-top">${esc(tr('scratch.quotient'))} <b>${esc(data.quotient)}</b></div>
         <div class="sp-div-main"><span class="sp-div-divisor">${esc(data.divisor)}</span><span class="sp-div-bracket">)</span><span class="sp-div-dividend">${esc(data.dividend)}</span><span class="sp-div-arrow">→ ${esc(data.quotient)}</span></div>
         <div class="sp-div-steps">${steps}</div>
       </div>`;
   },
 
-  integers(data) {
+  integers(data, lang = 'zh') {
+    const tr = T(lang);
     return `
       <div class="sp sp-lines">
         <div class="sp-line">${esc(data.expr)}</div>
         <div class="sp-line sp-soft">= ${esc(data.mid || '')}</div>
         <div class="sp-line sp-eq-line">= ${esc(data.result)}</div>
-        <p class="sp-mini-note">顺序：先括号 → 再乘除 → 后加减。</p>
+        <p class="sp-mini-note">${tr('scratch.integerOrder')}</p>
       </div>`;
   },
 
@@ -330,25 +340,28 @@ const RENDERERS = {
     );
   },
 
-  power(data) {
+  power(data, lang = 'zh') {
+    const tr = T(lang);
     return `
       <div class="sp sp-lines sp-power">
         <div class="sp-line sp-eq-line">${esc(data.base)}<sup>${esc(data.exp)}</sup> = ${esc(data.expansion)} = <b>${esc(data.result)}</b></div>
-        <p class="sp-mini-note">底数写大，指数写小：${esc(data.base)} 连乘 ${esc(data.exp)} 次。</p>
+        <p class="sp-mini-note">${esc(tr('scratch.powerNote', { base: data.base, exp: data.exp }))}</p>
       </div>`;
   },
 
-  unknown(data) {
+  unknown(data, lang = 'zh') {
+    const tr = T(lang);
     return `
       <div class="sp sp-lines">
         <div class="sp-line">${esc(data.equation)}</div>
-        <div class="sp-line sp-soft">↓ 反过来想</div>
+        <div class="sp-line sp-soft">${esc(tr('scratch.unknownReverse'))}</div>
         <div class="sp-line sp-eq-line">${esc(data.answer)}</div>
         <p class="sp-mini-note">${esc(data.note || '')}</p>
       </div>`;
   },
 
-  linearEq(data) {
+  linearEq(data, lang = 'zh') {
+    const tr = T(lang);
     const steps = data.steps || [];
     return `
       <div class="sp sp-lines">
@@ -358,7 +371,7 @@ const RENDERERS = {
               `<div class="sp-line${i === steps.length - 1 ? ' sp-eq-line' : i > 0 ? ' sp-soft' : ''}">${esc(line)}</div>`,
           )
           .join('<div class="sp-down">↓</div>')}
-        <p class="sp-mini-note">等号两边做同样的事，像天平两边同时拿掉相同的砝码。</p>
+        <p class="sp-mini-note">${esc(tr('scratch.linearNote'))}</p>
       </div>`;
   },
 
@@ -374,16 +387,18 @@ const RENDERERS = {
       </div>`;
   },
 
-  nineChapters(data) {
+  nineChapters(data, lang = 'zh') {
+    const tr = T(lang);
     const chapters = data.chapters || [];
+    const highlight = data.highlight ?? 7;
     return `
       <div class="sp sp-chapters">
         ${chapters
           .map(
-            (name, i) => `<span class="sp-chapter${name === '方程' ? ' hl' : ''}">${i + 1}. ${esc(name)}</span>`,
+            (name, i) => `<span class="sp-chapter${i === highlight ? ' hl' : ''}">${i + 1}. ${esc(name)}</span>`,
           )
           .join('')}
-        <p class="sp-mini-note">九章 · 246 道题：方程与消元已自成体系。</p>
+        <p class="sp-mini-note">${esc(tr('scratch.nineChaptersNote'))}</p>
       </div>`;
   },
 
@@ -447,14 +462,15 @@ const RENDERERS = {
       </div>`;
   },
 
-  dotProduct(data) {
+  dotProduct(data, lang = 'zh') {
+    const tr = T(lang);
     const terms = (data.terms || []).map((t) => `<div class="sp-term">${esc(t)}</div>`).join('');
     return `
       <div class="sp sp-dot">
         <div class="sp-line">(${esc((data.a || []).join(', '))}) · (${esc((data.b || []).join(', '))})</div>
         <div class="sp-dot-terms">${terms}</div>
         <div class="sp-dot-sum">${esc(data.sum || '')}</div>
-        <p class="sp-mini-note">对应相乘，旁边逐项累加。</p>
+        <p class="sp-mini-note">${esc(tr('scratch.dotNote'))}</p>
       </div>`;
   },
 
@@ -503,17 +519,18 @@ const RENDERERS = {
       </div>`;
   },
 
-  modelInference(data) {
+  modelInference(data, lang = 'zh') {
+    const tr = T(lang);
     return `
       <div class="sp sp-infer">
         <div class="sp-infer-row">
-          <span class="sp-infer-io">${esc(data.input || '输入')}</span>
+          <span class="sp-infer-io">${esc(data.input || tr('scratch.inferInput'))}</span>
           <span class="sp-pipe-arrow">→</span>
           <span class="sp-infer-layers">
             ${(data.layers || []).map((l) => `<span class="sp-infer-layer">${esc(l)}</span>`).join('')}
           </span>
           <span class="sp-pipe-arrow">→</span>
-          <span class="sp-infer-io sp-infer-out">${esc(data.output || '输出')}</span>
+          <span class="sp-infer-io sp-infer-out">${esc(data.output || tr('scratch.inferOutput'))}</span>
         </div>
         <p class="sp-mini-note">${esc(data.note || '')}</p>
       </div>`;
@@ -530,12 +547,13 @@ function tierPerson(x, y, scale = 1) {
 
 // 社会层级升级弹窗用的插画。
 const TIER_SCENES = {
-  group: () =>
-    svg(
+  group: (lang = 'zh') => {
+    const tr = T(lang);
+    return svg(
       '0 0 360 190',
       `
         <path class="sp-stroke sp-dash" d="M18 170 H342" />
-        <text class="sp-text sp-small" x="180" y="24">长桌 · 陶筹 · 纸笔</text>
+        <text class="sp-text sp-small" x="180" y="24">${esc(tr('tierScene.groupLabel'))}</text>
         <path class="sp-stroke" d="M28 46 C 44 64 20 88 36 110" />
         <circle class="sp-stroke sp-fill" cx="34" cy="60" r="4.2" />
         <circle class="sp-stroke sp-fill" cx="30" cy="78" r="4.2" />
@@ -552,13 +570,15 @@ const TIER_SCENES = {
         <rect class="sp-stroke sp-fill" x="262" y="114" width="24" height="14" rx="1.5" transform="rotate(3 274 121)" />
       `,
       'tier-scene',
-    ),
-  team: () =>
-    svg(
+    );
+  },
+  team: (lang = 'zh') => {
+    const tr = T(lang);
+    return svg(
       '0 0 360 190',
       `
         <path class="sp-stroke sp-dash" d="M18 172 H342" />
-        <text class="sp-text sp-small" x="180" y="20">任务木牌 · 小组长 · 学徒</text>
+        <text class="sp-text sp-small" x="180" y="20">${esc(tr('tierScene.teamLabel'))}</text>
         <rect class="sp-stroke sp-fill" x="120" y="34" width="120" height="44" rx="4" />
         <path class="sp-stroke sp-thin" d="M132 48 H180 M132 60 H172 M132 70 H166" />
         <text class="sp-text sp-small" x="216" y="54">✓</text>
@@ -576,14 +596,16 @@ const TIER_SCENES = {
         <rect class="sp-stroke sp-fill" x="226" y="126" width="22" height="13" rx="1.5" transform="rotate(2 237 132)" />
       `,
       'tier-scene',
-    ),
-  workshop: () =>
-    svg(
+    );
+  },
+  workshop: (lang = 'zh') => {
+    const tr = T(lang);
+    return svg(
       '0 0 360 190',
       `
         <path class="sp-stroke sp-fill" d="M18 62 L180 18 L342 62 Z" />
         <path class="sp-stroke sp-dash" d="M18 62 V174 H342 V62" />
-        <text class="sp-text sp-small" x="180" y="46">抄写 · 校对 · 分工 · 造纸</text>
+        <text class="sp-text sp-small" x="180" y="46">${esc(tr('tierScene.workshopLabel'))}</text>
         <path class="sp-stroke sp-thin" d="M58 78 H302" />
         <rect class="sp-stroke sp-fill" x="72" y="78" width="20" height="15" rx="1.5" transform="rotate(-5 82 85)" />
         <rect class="sp-stroke sp-fill" x="116" y="78" width="20" height="15" rx="1.5" transform="rotate(4 126 85)" />
@@ -602,14 +624,16 @@ const TIER_SCENES = {
         <ellipse class="sp-stroke sp-shade-soft" cx="326" cy="166" rx="16" ry="8" />
       `,
       'tier-scene',
-    ),
-  factory: () =>
-    svg(
+    );
+  },
+  factory: (lang = 'zh') => {
+    const tr = T(lang);
+    return svg(
       '0 0 360 190',
       `
         <path class="sp-stroke sp-fill" d="M14 54 L180 12 L346 54 Z" />
         <path class="sp-stroke sp-dash" d="M22 54 V176 H338 V54" />
-        <text class="sp-text sp-small" x="180" y="42">多班组 · 任务分发 · 流水线</text>
+        <text class="sp-text sp-small" x="180" y="42">${esc(tr('tierScene.factoryLabel'))}</text>
         <g transform="translate(40 66)">
           <rect class="sp-stroke sp-fill" x="0" y="0" width="12" height="12" rx="1.5" />
           <rect class="sp-stroke sp-fill" x="14" y="0" width="12" height="12" rx="1.5" />
@@ -624,16 +648,16 @@ const TIER_SCENES = {
         <path class="sp-stroke sp-thin" d="M94 86 H112" />
         <text class="sp-text sp-small" x="118" y="87">→</text>
         <rect class="sp-stroke sp-fill" x="132" y="72" width="40" height="28" rx="4" />
-        <text class="sp-text sp-small" x="152" y="87">取数</text>
+        <text class="sp-text sp-small" x="152" y="87">${esc(tr('tierScene.stationFetch'))}</text>
         <text class="sp-text sp-small" x="178" y="87">→</text>
         <rect class="sp-stroke sp-fill" x="184" y="72" width="40" height="28" rx="4" />
-        <text class="sp-text sp-small" x="204" y="87">相乘</text>
+        <text class="sp-text sp-small" x="204" y="87">${esc(tr('tierScene.stationMultiply'))}</text>
         <text class="sp-text sp-small" x="230" y="87">→</text>
         <rect class="sp-stroke sp-fill" x="236" y="72" width="40" height="28" rx="4" />
-        <text class="sp-text sp-small" x="256" y="87">累加</text>
+        <text class="sp-text sp-small" x="256" y="87">${esc(tr('tierScene.stationAccumulate'))}</text>
         <text class="sp-text sp-small" x="282" y="87">→</text>
         <rect class="sp-stroke sp-fill" x="288" y="72" width="40" height="28" rx="4" />
-        <text class="sp-text sp-small" x="308" y="87">抄写</text>
+        <text class="sp-text sp-small" x="308" y="87">${esc(tr('tierScene.stationCopy'))}</text>
         ${tierPerson(56, 130, 0.72)}
         ${tierPerson(86, 130, 0.72)}
         ${tierPerson(116, 130, 0.72)}
@@ -647,22 +671,24 @@ const TIER_SCENES = {
         <path class="sp-stroke sp-thin" d="M46 156 V170 M154 156 V170 M206 156 V170 M314 156 V170" />
       `,
       'tier-scene',
-    ),
+    );
+  },
 };
 
-export function renderTierScene(scene) {
+export function renderTierScene(scene, lang = 'zh') {
   const renderer = TIER_SCENES[scene];
-  return renderer ? renderer() : '';
+  return renderer ? renderer(lang) : '';
 }
 
 export const TIER_SCENE_NAMES = Object.keys(TIER_SCENES);
 
-export function renderScratchpad(template, data = {}) {
+export function renderScratchpad(template, data = {}, lang = 'zh') {
   const renderer = RENDERERS[template];
   if (!renderer) {
-    return `<div class="sp sp-empty">（这里还没有草稿）</div>`;
+    const tr = T(lang);
+    return `<div class="sp sp-empty">${esc(tr('scratch.empty'))}</div>`;
   }
-  return renderer(data || {});
+  return renderer(data || {}, lang);
 }
 
 export const SCRATCHPAD_TEMPLATES = Object.keys(RENDERERS);

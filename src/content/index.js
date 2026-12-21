@@ -1,5 +1,8 @@
-// 游戏内容与数值的统一出口。引擎和界面只依赖 DEFAULT_CONFIG，不直接关心内容怎么分文件。
+// 游戏内容与数值的统一出口。引擎和界面只依赖配置对象，不直接关心内容怎么分文件。
 // 写自己的故事线时，通常只需要改这个目录下的数据文件。
+// 默认（中文）数据仍以原始字符串保存；英文通过 locales/en.js 覆盖层合并得到，见 localizedConfig。
+import { EN_CONTENT } from './locales/en.js';
+
 export const SAVE_VERSION = 3;
 export const SAVE_KEY = 'gc:tokenize:save';
 
@@ -30,3 +33,44 @@ export const DEFAULT_CONFIG = Object.freeze({
   saveVersion: SAVE_VERSION,
   saveKey: SAVE_KEY,
 });
+
+export const CONTENT_LANGUAGES = ['zh', 'en'];
+
+function deepMerge(base, overlay) {
+  if (overlay === undefined) return base;
+  if (overlay === null || typeof overlay !== 'object') return overlay;
+  if (Array.isArray(overlay)) {
+    return overlay.map((item) => deepMerge(Array.isArray(item) ? [] : {}, item));
+  }
+  const out = base && typeof base === 'object' && !Array.isArray(base) ? { ...base } : {};
+  for (const [key, value] of Object.entries(overlay)) {
+    out[key] = deepMerge(out[key], value);
+  }
+  return out;
+}
+
+function overlayList(list, table, keyOf) {
+  return list.map((entry) => {
+    const extra = table ? table[keyOf(entry)] : null;
+    return extra ? deepMerge(entry, extra) : entry;
+  });
+}
+
+// 返回指定语言的完整配置；未知或缺少翻译的语言回退到中文原始数据。
+export function localizedConfig(lang = 'zh', base = DEFAULT_CONFIG) {
+  if (lang !== 'en') return base;
+  return {
+    ...base,
+    stages: overlayList(base.stages, EN_CONTENT.stages, (entry) => entry.id),
+    subStages: overlayList(base.subStages, EN_CONTENT.subStages, (entry) => entry.id),
+    socialTiers: overlayList(base.socialTiers, EN_CONTENT.socialTiers, (entry) => entry.tier),
+    technologies: overlayList(base.technologies, EN_CONTENT.technologies, (entry) => entry.id),
+    shopItems: overlayList(base.shopItems, EN_CONTENT.shopItems, (entry) => entry.id),
+    factorInfo: Object.fromEntries(
+      Object.entries(base.factorInfo).map(([key, info]) => [
+        key,
+        EN_CONTENT.factorInfo?.[key] ? { ...info, ...EN_CONTENT.factorInfo[key] } : info,
+      ]),
+    ),
+  };
+}

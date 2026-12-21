@@ -1,7 +1,13 @@
 // 社区故事线页面：读取 forks.json，支持搜索、按 Star 排序。
+import { detectLang, translate, applyStaticTranslations, setLang } from '../i18n/index.js';
+
 const LIST_URL = './forks.json';
 const STAR_CACHE_KEY = 'tokenize-community-stars';
 const STAR_CACHE_TTL = 10 * 60 * 1000;
+
+const LANG = detectLang();
+const t = (key, params) => translate(LANG, key, params);
+const LOCALE = LANG === 'zh' ? 'zh-Hans-CN' : 'en-US';
 
 const cardsEl = document.querySelector('#cards');
 const emptyEl = document.querySelector('#empty');
@@ -9,6 +15,7 @@ const errorEl = document.querySelector('#load-error');
 const countEl = document.querySelector('#count');
 const searchEl = document.querySelector('#search');
 const sortEl = document.querySelector('#sort');
+const langBtn = document.querySelector('#lang-btn');
 
 let entries = [];
 
@@ -17,6 +24,19 @@ function el(tag, className, text) {
   if (className) node.className = className;
   if (text !== undefined) node.textContent = text;
   return node;
+}
+
+// 条目字段可以是纯字符串，也可以是 { zh, en } 双语对象（推荐）。
+function localized(value) {
+  if (value && typeof value === 'object' && !Array.isArray(value)) {
+    return value[LANG] ?? value.zh ?? value.en ?? '';
+  }
+  return value === null || value === undefined ? '' : String(value);
+}
+
+function localizedTags(entry) {
+  if (!Array.isArray(entry.tags)) return [];
+  return entry.tags.map((tag) => localized(tag)).filter(Boolean);
 }
 
 function parseRepo(url) {
@@ -52,21 +72,23 @@ function filteredAndSorted() {
   const list = entries.filter((entry) => {
     if (!query) return true;
     const haystack = [
-      entry.name,
-      entry.author,
-      entry.description,
-      Array.isArray(entry.tags) ? entry.tags.join(' ') : '',
+      localized(entry.name),
+      localized(entry.author),
+      localized(entry.description),
+      localizedTags(entry).join(' '),
       entry.repo,
     ]
       .join(' ')
       .toLowerCase();
     return haystack.includes(query);
   });
-  const byName = (a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'zh-Hans-CN', { numeric: true });
+  const byName = (a, b) => localized(a.name).localeCompare(localized(b.name), LOCALE, { numeric: true });
   list.sort((a, b) => {
     if (sort === 'name') return byName(a, b);
     if (sort === 'author') {
-      return String(a.author || '').localeCompare(String(b.author || ''), 'zh-Hans-CN', { numeric: true }) || byName(a, b);
+      return (
+        localized(a.author).localeCompare(localized(b.author), LOCALE, { numeric: true }) || byName(a, b)
+      );
     }
     return normalizeStars(b.stars) - normalizeStars(a.stars) || byName(a, b);
   });
@@ -77,14 +99,19 @@ function renderCard(entry) {
   const card = el('article', `card${entry.official ? ' is-official' : ''}`);
 
   const top = el('div', 'card-top');
-  top.append(el('h2', 'card-name', entry.name || '未命名故事线'));
-  top.append(el('span', `badge${entry.official ? '' : ' community'}`, entry.official ? '官方' : '社区'));
+  top.append(el('h2', 'card-name', localized(entry.name) || t('community.unnamed')));
+  top.append(
+    el('span', `badge${entry.official ? '' : ' community'}`, entry.official ? t('community.official') : t('community.community')),
+  );
   card.append(top);
 
-  card.append(el('p', 'card-author', `作者：${entry.author || '匿名'}`));
-  if (entry.description) card.append(el('p', 'card-desc', entry.description));
+  card.append(
+    el('p', 'card-author', t('community.by', { author: localized(entry.author) || t('community.anonymous') })),
+  );
+  const description = localized(entry.description);
+  if (description) card.append(el('p', 'card-desc', description));
 
-  const tags = Array.isArray(entry.tags) ? entry.tags.filter(Boolean) : [];
+  const tags = localizedTags(entry);
   if (tags.length) {
     const tagRow = el('div', 'tags');
     for (const tag of tags) tagRow.append(el('span', 'tag', `#${tag}`));
@@ -96,7 +123,7 @@ function renderCard(entry) {
   foot.append(el('span', 'stars', `★ ${stars.toLocaleString('en-US')}`));
 
   const links = el('div', 'card-links');
-  const demo = el('a', 'primary', '试玩');
+  const demo = el('a', 'primary', t('community.play'));
   if (entry.demo) {
     demo.href = entry.demo;
     demo.target = '_blank';
@@ -104,9 +131,9 @@ function renderCard(entry) {
   } else {
     demo.classList.add('is-disabled');
     demo.setAttribute('aria-disabled', 'true');
-    demo.title = '这个故事线还没有提供在线试玩地址';
+    demo.title = t('community.noDemoTitle');
   }
-  const repo = el('a', null, '源码');
+  const repo = el('a', null, t('community.source'));
   if (entry.repo) {
     repo.href = entry.repo;
     repo.target = '_blank';
@@ -126,7 +153,10 @@ function render() {
   cardsEl.textContent = '';
   for (const entry of list) cardsEl.append(renderCard(entry));
   emptyEl.hidden = list.length !== 0 || entries.length === 0;
-  countEl.textContent = `共 ${entries.length} 条故事线${list.length !== entries.length ? ` · 匹配 ${list.length} 条` : ''}`;
+  countEl.textContent =
+    list.length !== entries.length
+      ? t('community.countMatch', { total: entries.length, matched: list.length })
+      : t('community.count', { total: entries.length });
 }
 
 async function refreshStars() {
@@ -160,6 +190,7 @@ async function refreshStars() {
 }
 
 async function init() {
+  applyStaticTranslations(LANG);
   try {
     const response = await fetch(LIST_URL, { cache: 'no-store' });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -169,10 +200,17 @@ async function init() {
     refreshStars();
   } catch (error) {
     errorEl.hidden = false;
-    errorEl.textContent = `读取故事线列表失败：${error.message}`;
+    errorEl.textContent = t('community.loadError', { message: error.message });
   }
 }
 
+langBtn?.addEventListener('click', () => {
+  const next = LANG === 'zh' ? 'en' : 'zh';
+  setLang(next);
+  const url = new URL(location.href);
+  url.searchParams.set('lang', next);
+  location.href = url.toString();
+});
 searchEl.addEventListener('input', render);
 sortEl.addEventListener('change', render);
 

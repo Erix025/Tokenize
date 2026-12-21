@@ -4,8 +4,10 @@
 
 You do not need to understand the engine first. Content and logic are separated:
 
-- `src/content/` holds content data: technologies, shop items, social tiers, stages, stories and values
+- `src/content/` holds content data: technologies, shop items, social tiers, stages, stories and values (Chinese)
+- `src/content/locales/en.js` holds the English overlay for the same content
 - `src/js/scratchpad.js` holds scratchpad illustrations and tier-upgrade scenes
+- `src/i18n/` holds language detection and UI copy (`messages.zh.js` / `messages.en.js`)
 - The rest of `src/js/` is the engine, saves and UI, which you usually do not need to touch
 
 After editing, run:
@@ -15,6 +17,16 @@ npm test          # check config integrity and tests
 npm run simulate  # see how the change affects pacing
 npm run build && npm run serve  # open http://127.0.0.1:4173/ locally
 ```
+
+## Bilingual Chinese/English (required)
+
+Every user-facing content string and UI label must ship in both Chinese and English. This has been a hard rule for all project content since Stage 0, and `npm test` enforces it:
+
+- Content entries: Chinese lives in `src/content/`; English lives in `src/content/locales/en.js` under the same `id` (`tier` for social tiers). Translate tech names, descriptions, side-track `sideNote`, scratchpad `title` / `caption` and display text inside `data`, and shop item / facility level copy.
+- UI copy: paired in `src/i18n/messages.zh.js` and `src/i18n/messages.en.js` with identical keys and `{placeholders}`.
+- English must not contain leftover Chinese or full-width punctuation; Chinese-only edits fail `npm test`.
+
+The examples below show both the Chinese entry and its English overlay.
 
 ## Add a technology
 
@@ -29,6 +41,16 @@ Open `src/content/technologies.js` and add an entry to the `TECHNOLOGIES` array 
   cost: 5,
   prerequisites: ['one-to-one'],
   effect: { pMultiplier: 1.05 },
+  description: '一边拍手一边数，数字记得更牢。',
+  sideNote: '数数歌：拍手数数',
+},
+```
+
+Then add the English for the same `id` under `technologies` in `src/content/locales/en.js`:
+
+```js
+'counting-song': {
+  name: 'Counting Song',
   description: 'Clap and count along; numbers stick better.',
   sideNote: 'Counting song: clap and count',
 },
@@ -67,6 +89,18 @@ Minimal example (an education item):
   maxLevel: 10,
   expiresAtTech: 'division',
   unit: 'level',
+  cta: '开办',
+  description: '晚上点灯再学一轮，新方法用得更熟。',
+},
+```
+
+Add its English under `shopItems` in `src/content/locales/en.js`:
+
+```js
+'evening-class': {
+  tag: 'Education',
+  name: 'Evening Class',
+  unit: 'levels',
   cta: 'Open',
   description: 'One more lesson under the lamp; new methods stick better.',
 },
@@ -100,5 +134,7 @@ add tests, and run npm test and npm run simulate to verify.
 - A new shop item is not listed in `items` in `tiers.js`
 - A prerequisite id does not exist or belongs to another stage
 - Renaming or changing an old entry's `id` breaks old saves; prefer adding new entries over renaming
+- Adding Chinese content but forgetting the English overlay in `src/content/locales/en.js`
+- Updating only one of `messages.zh.js` / `messages.en.js` for new UI copy
 
 `npm test` catches most of these and tells you what to fix.

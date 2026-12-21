@@ -1,6 +1,7 @@
 // 界面层：只负责把引擎状态画到草稿纸上，并把点击送回引擎。
 // 科技卡片、商店卡片、社会层级、草稿本和草稿纸示意图都按配置数据生成。
-import { DEFAULT_CONFIG } from '../content/index.js';
+import { localizedConfig } from '../content/index.js';
+import { detectLang, translate, applyStaticTranslations, setLang } from '../i18n/index.js';
 import {
   createInitialState,
   claimFirstHands,
@@ -41,7 +42,10 @@ import {
 import { formatAmount, formatFactor, formatDelta, formatTps } from './format.js';
 import { renderScratchpad, renderTierScene } from './scratchpad.js';
 
-const cfg = DEFAULT_CONFIG;
+const LANG = detectLang();
+const cfg = localizedConfig(LANG);
+const t = (key, params) => translate(LANG, key, params);
+const listSep = t('list.sep');
 const FACTOR_KEYS = ['N', 'P', 'E', 'B'];
 const MAX_VISUAL_WORKERS = 10;
 const CARD_RENDER_INTERVAL = 300;
@@ -69,17 +73,21 @@ function setFlag(node, className, on) {
 
 // ---------- 草稿本（多存档，本地保存） ----------
 
+function defaultSaveName(n) {
+  return t('save.defaultName', { n });
+}
+
 function loadLocalLibrary() {
   const now = Date.now();
   try {
     const rawLibrary = localStorage.getItem(LIBRARY_KEY);
     if (rawLibrary) {
-      const lib = sanitizeLibrary(rawLibrary, cfg, now);
+      const lib = sanitizeLibrary(rawLibrary, cfg, now, defaultSaveName);
       if (lib) return { lib, migratedLegacy: false };
     }
     const legacy = localStorage.getItem(LEGACY_KEY);
     if (legacy) {
-      const lib = libraryFromLegacy(legacy, cfg, now);
+      const lib = libraryFromLegacy(legacy, cfg, now, defaultSaveName(1));
       if (lib) {
         try {
           localStorage.setItem(LIBRARY_KEY, serializeLibrary(lib));
@@ -93,7 +101,7 @@ function loadLocalLibrary() {
   } catch {
     // 浏览器禁用本地存储时按新草稿本处理
   }
-  return { lib: createEmptyLibrary(cfg, now), migratedLegacy: false };
+  return { lib: createEmptyLibrary(cfg, now, defaultSaveName(1)), migratedLegacy: false };
 }
 
 const localLoaded = loadLocalLibrary();
@@ -179,6 +187,8 @@ const shopEmptyEl = $('#shop-empty');
 const shopHistoryEl = $('#shop-history');
 const shopHistoryToggleEl = $('#shop-history-toggle');
 const helpBtn = $('#help-btn');
+const langBtn = $('#lang-btn');
+const claimLangBtn = $('#claim-lang-btn');
 const helpLayer = $('#help-layer');
 const helpCloseBtn = $('#help-close');
 const workLayer = $('#work-layer');
@@ -193,11 +203,11 @@ let showGoneShop = false;
 
 // 桌面顶栏放侧栏入口（工位常驻所以不放工位）；手机底栏用完整五个 tab。
 const VIEW_TABS = [
-  { view: 'bench', label: '工位', mobile: true, desktop: false },
-  { view: 'research', label: '研究所', mobile: true, desktop: true },
-  { view: 'shop', label: '商店', mobile: true, desktop: true },
-  { view: 'notebook', label: '草稿本', mobile: true, desktop: true },
-  { view: 'journey', label: '来时路', mobile: true, desktop: true },
+  { view: 'bench', label: t('tab.bench'), mobile: true, desktop: false },
+  { view: 'research', label: t('tab.research'), mobile: true, desktop: true },
+  { view: 'shop', label: t('tab.shop'), mobile: true, desktop: true },
+  { view: 'notebook', label: t('tab.notebook'), mobile: true, desktop: true },
+  { view: 'journey', label: t('tab.journey'), mobile: true, desktop: true },
 ];
 
 let activeView = 'bench';
@@ -250,13 +260,13 @@ const frontierVisible = [];
 let lastFrontierSig = '';
 
 function prereqText(tech) {
-  if (!tech.prerequisites.length) return '无需前置';
+  if (!tech.prerequisites.length) return t('tech.prereqNone');
   const parts = tech.prerequisites.map((id) => {
     const name = findTech(cfg, id)?.name || id;
     const done = state.researchedIds.includes(id);
     return `${name} ${done ? '✓' : '✗'}`;
   });
-  return `前置：${parts.join('、')}`;
+  return t('tech.prereqList', { list: parts.join(listSep) });
 }
 
 function mainlineStep(tech) {
@@ -268,14 +278,14 @@ function mainlineStep(tech) {
 function describeEffectParts(effect) {
   const e = effect || {};
   const parts = [];
-  if (e.pBonusPer5Workers) parts.push(`每 5 名计算员 P +${Math.round(e.pBonusPer5Workers * 100)}%`);
-  if (e.researchDiscount) parts.push(`后续研究成本 −${Math.round(e.researchDiscount * 100)}%`);
-  if (e.sideEduShield) parts.push('支线研究不再降教育');
-  if (e.tierDiscount) parts.push(`层级升级费 −${Math.round(e.tierDiscount * 100)}%`);
-  if (e.eduPriceDiscount) parts.push(`教育商品 −${Math.round(e.eduPriceDiscount * 100)}%`);
-  if (e.shopGrowthReduce) parts.push(`商店涨价率 −${e.shopGrowthReduce}`);
-  if (e.workspaceBonus) parts.push(`工位容量 +${e.workspaceBonus}`);
-  if (e.eduDropReduce) parts.push(`研究时教育等级少降 ${e.eduDropReduce} 级`);
+  if (e.pBonusPer5Workers) parts.push(t('effect.pBonusPer5Workers', { pct: Math.round(e.pBonusPer5Workers * 100) }));
+  if (e.researchDiscount) parts.push(t('effect.researchDiscount', { pct: Math.round(e.researchDiscount * 100) }));
+  if (e.sideEduShield) parts.push(t('effect.sideEduShield'));
+  if (e.tierDiscount) parts.push(t('effect.tierDiscount', { pct: Math.round(e.tierDiscount * 100) }));
+  if (e.eduPriceDiscount) parts.push(t('effect.eduPriceDiscount', { pct: Math.round(e.eduPriceDiscount * 100) }));
+  if (e.shopGrowthReduce) parts.push(t('effect.shopGrowthReduce', { n: e.shopGrowthReduce }));
+  if (e.workspaceBonus) parts.push(t('effect.workspaceBonus', { n: e.workspaceBonus }));
+  if (e.eduDropReduce) parts.push(t('effect.eduDropReduce', { n: e.eduDropReduce }));
   return parts;
 }
 
@@ -294,20 +304,20 @@ function describeFacilityMaxEffect(item) {
 
 function shortTechEffect(tech) {
   const e = tech.effect || {};
-  if (e.pBonusPer5Workers) return `每5人P+${Math.round(e.pBonusPer5Workers * 100)}%`;
-  if (e.researchDiscount) return `研究−${Math.round(e.researchDiscount * 100)}%`;
-  if (e.sideEduShield) return '支线不降教育';
-  if (e.tierDiscount) return `升级−${Math.round(e.tierDiscount * 100)}%`;
-  if (e.eduPriceDiscount) return `教育−${Math.round(e.eduPriceDiscount * 100)}%`;
-  if (e.shopGrowthReduce) return `涨价率−${e.shopGrowthReduce}`;
-  if (e.workspaceBonus) return `工位+${e.workspaceBonus}`;
-  if (e.eduDropReduce) return `教育少降${e.eduDropReduce}`;
+  if (e.pBonusPer5Workers) return t('short.pBonus', { pct: Math.round(e.pBonusPer5Workers * 100) });
+  if (e.researchDiscount) return t('short.research', { pct: Math.round(e.researchDiscount * 100) });
+  if (e.sideEduShield) return t('short.sideEdu');
+  if (e.tierDiscount) return t('short.tier', { pct: Math.round(e.tierDiscount * 100) });
+  if (e.eduPriceDiscount) return t('short.edu', { pct: Math.round(e.eduPriceDiscount * 100) });
+  if (e.shopGrowthReduce) return t('short.shopGrowth', { n: e.shopGrowthReduce });
+  if (e.workspaceBonus) return t('short.workspace', { n: e.workspaceBonus });
+  if (e.eduDropReduce) return t('short.eduDrop', { n: e.eduDropReduce });
   return '';
 }
 
 function buildTechEffectNode(tech) {
   const fragment = document.createDocumentFragment();
-  fragment.append('效果：');
+  fragment.append(t('tech.effectPrefix'));
   const parts = describeTechEffects(tech);
   parts.forEach((part, index) => {
     if (index > 0) fragment.append(' · ');
@@ -324,12 +334,12 @@ function buildTechCard(tech) {
   const top = make('div', 'tech-top');
   const nameWrap = make('div', 'tech-name-wrap');
   if (tech.kind === 'main') {
-    nameWrap.append(make('span', 'tech-step', `主线 · 第 ${mainlineStep(tech)} 步`));
+    nameWrap.append(make('span', 'tech-step', t('tech.step', { step: mainlineStep(tech) })));
   } else {
-    nameWrap.append(make('span', 'tech-step tech-step-side', '支线 · 可选效率'));
+    nameWrap.append(make('span', 'tech-step tech-step-side', t('tech.sideStep')));
   }
   nameWrap.append(make('h4', 'tech-name', tech.name));
-  const costEl = make('span', 'tech-cost', tech.initial ? '起点科技' : `${formatAmount(getTechCost(state, tech, cfg))} Token`);
+  const costEl = make('span', 'tech-cost', tech.initial ? t('tech.initialCost') : `${formatAmount(getTechCost(state, tech, cfg), LANG)} Token`);
   top.append(nameWrap, costEl);
 
   const descEl = make('p', 'tech-desc', tech.description);
@@ -347,11 +357,11 @@ function buildTechCard(tech) {
   btn.type = 'button';
   btn.dataset.action = 'research';
   btn.dataset.id = tech.id;
-  const btnLabel = make('span', null, '研究');
+  const btnLabel = make('span', null, t('tech.research'));
   btn.append(btnLabel);
   foot.append(statusEl, btn);
 
-  const stamp = make('span', 'stamp-done', tech.initial ? '起点' : '已掌握');
+  const stamp = make('span', 'stamp-done', tech.initial ? t('tech.stampStart') : t('tech.stampDone'));
 
   card.append(top, descEl, meta, foot, stamp);
   techEls.set(tech.id, { tech, card, costEl, eduNoteEl, prereqEl, statusEl, btn, btnLabel, stamp });
@@ -370,18 +380,15 @@ function renderTechEduNote(tech, eduNoteEl) {
     (item) => item.effect?.educationLevels && item.expiresAtTech === tech.id,
   );
   if (expired.length > 0) {
-    const oldNames = expired.map((item) => item.name).join('、');
-    setText(
-      eduNoteEl,
-      `新阶段开始：研究后旧的教育方式（${oldNames}）失效，教育等级清零、E 回到 0.50，需要升级社会组织换新的教育方式`,
-    );
+    const oldNames = expired.map((item) => item.name).join(listSep);
+    setText(eduNoteEl, t('tech.eduExpired', { names: oldNames }));
     return;
   }
   const drop = getResearchEduDrop(state, tech, cfg);
   if (drop > 0) {
-    setText(eduNoteEl, `新方法更复杂：研究后 E 教育利用率下降 ${drop} 级，需要再补教育`);
+    setText(eduNoteEl, t('tech.eduDrop', { drop }));
   } else {
-    setText(eduNoteEl, '研究后不会降低教育等级');
+    setText(eduNoteEl, t('tech.eduNoDrop'));
   }
 }
 
@@ -394,27 +401,27 @@ function renderTechCard(entry) {
   setFlag(card, 'is-short', status.available && !status.affordable);
 
   if (costEl) {
-    setText(costEl, tech.initial ? '起点科技' : `${formatAmount(getTechCost(state, tech, cfg))} Token`);
+    setText(costEl, tech.initial ? t('tech.initialCost') : `${formatAmount(getTechCost(state, tech, cfg), LANG)} Token`);
   }
   setText(prereqEl, prereqText(tech));
   renderTechEduNote(tech, eduNoteEl);
 
   if (status.researched) {
-    setText(statusEl, tech.initial ? '开局自带 · 起点' : '已掌握 · 不再消耗 Token');
+    setText(statusEl, tech.initial ? t('tech.statusInitial') : t('tech.statusDone'));
     btn.hidden = true;
-    setText(stamp, tech.initial ? '起点' : '已掌握');
+    setText(stamp, tech.initial ? t('tech.stampStart') : t('tech.stampDone'));
     return;
   }
 
   btn.hidden = false;
   if (status.affordable) {
-    setText(statusEl, 'Token 够了，可以研究');
-    setText(btnLabel, '研究');
+    setText(statusEl, t('tech.statusReady'));
+    setText(btnLabel, t('tech.research'));
     btn.classList.remove('is-short');
     btn.setAttribute('aria-disabled', 'false');
   } else {
-    setText(statusEl, 'Token 还不够，攒一攒');
-    setText(btnLabel, '研究');
+    setText(statusEl, t('tech.statusShort'));
+    setText(btnLabel, t('tech.research'));
     btn.classList.add('is-short');
     btn.setAttribute('aria-disabled', 'true');
   }
@@ -442,13 +449,16 @@ function renderResearchMeta() {
   }
 
   if (!nextMain) {
-    setText(researchNextEl, '主线全部完成 · 第零阶段毕业');
+    setText(researchNextEl, t('research.allDone'));
   } else {
     const status = getTechStatus(state, nextMain, cfg);
     if (status.available && status.affordable) {
-      setText(researchNextEl, `下一步主线：${nextMain.name} · 可以研究了！`);
+      setText(researchNextEl, t('research.nextReady', { name: nextMain.name }));
     } else {
-      setText(researchNextEl, `下一步主线：${nextMain.name}（${formatAmount(getTechCost(state, nextMain, cfg))} Token）`);
+      setText(
+        researchNextEl,
+        t('research.nextCost', { name: nextMain.name, cost: formatAmount(getTechCost(state, nextMain, cfg), LANG) }),
+      );
     }
   }
 
@@ -482,7 +492,7 @@ function renderResearchMeta() {
     head.append(
       make('span', 'stage-id', stage ? stage.id : ''),
       titles,
-      make('span', 'frontier-progress', stage ? `主线 ${stageDone}/${stageMain.length}` : ''),
+      make('span', 'frontier-progress', stage ? t('research.progress', { done: stageDone, total: stageMain.length }) : ''),
     );
     frontierEl.append(head);
 
@@ -504,7 +514,7 @@ function renderResearchMeta() {
         chain.append(entry.card);
       }
     } else {
-      chain.append(make('span', 'frontier-done', '主线已经全部完成，接下来就是毕业了。'));
+      chain.append(make('span', 'frontier-done', t('research.mainDone')));
     }
     frontierEl.append(chain);
 
@@ -528,11 +538,14 @@ let builtShopTier = -1;
 function describeShopEffect(item) {
   const effect = item.effect || {};
   const info = cfg.factorInfo[item.factor];
-  if (effect.workers) return `使 ${item.factor} ${info.name} +${formatAmount(effect.workers)} / 次`;
-  if (effect.workspace) return `工位容量 +${formatAmount(effect.workspace)} / 次（Nmax = min(层级上限, 工位容量)）`;
-  if (effect.educationLevels) return `使 ${item.factor} ${info.name} +${formatAmount(effect.educationLevels)} 级（更接近 1）`;
-  if (effect.bPerLevel) return `使 ${item.factor} ${info.name} +${formatAmount(effect.bPerLevel)} / 级`;
-  return `影响 ${item.factor}`;
+  const name = info?.name || item.factor;
+  if (effect.workers) return t('shop.effectWorkers', { factor: item.factor, name, n: formatAmount(effect.workers, LANG) });
+  if (effect.workspace) return t('shop.effectWorkspace', { n: formatAmount(effect.workspace, LANG) });
+  if (effect.educationLevels) {
+    return t('shop.effectEducation', { factor: item.factor, name, n: formatAmount(effect.educationLevels, LANG) });
+  }
+  if (effect.bPerLevel) return t('shop.effectOrganization', { factor: item.factor, name, n: formatAmount(effect.bPerLevel, LANG) });
+  return t('shop.effectGeneric', { factor: item.factor });
 }
 
 function buildShopCard(item) {
@@ -548,10 +561,10 @@ function buildShopCard(item) {
   const descEl = make('p', 'shop-desc', item.description);
 
   const impact = make('div', 'shop-impact');
-  const effectEl = make('div', 'impact-effect', `影响：${describeShopEffect(item)}`);
+  const effectEl = make('div', 'impact-effect', `${t('shop.impactPrefix')}${describeShopEffect(item)}`);
   const maxEffectText = describeFacilityMaxEffect(item);
-  const maxEffectEl = maxEffectText ? make('div', 'impact-max', `满级效果：${maxEffectText}`) : null;
-  const hintEl = make('div', 'impact-hint', '现在就能买');
+  const maxEffectEl = maxEffectText ? make('div', 'impact-max', t('shop.maxEffect', { text: maxEffectText })) : null;
+  const hintEl = make('div', 'impact-hint', t('shop.hintReady'));
   impact.append(effectEl);
   if (maxEffectEl) impact.append(maxEffectEl);
   impact.append(hintEl);
@@ -561,9 +574,9 @@ function buildShopCard(item) {
   btn.type = 'button';
   btn.dataset.action = 'buy';
   btn.dataset.id = item.id;
-  const ctaEl = make('span', null, item.cta || '购买');
+  const ctaEl = make('span', null, item.cta || t('shop.ctaDefault'));
   const costEl = make('span', 'buy-cost', '');
-  btn.append(ctaEl, ' · ', costEl, ' 现金');
+  btn.append(ctaEl, ' · ', costEl, ` ${t('unit.cash')}`);
   buyRow.append(btn);
 
   card.append(top, nameEl, descEl, impact, buyRow);
@@ -580,22 +593,23 @@ function renderShopCard(entry) {
 
   const count = state.purchasedCounts[item.id] || 0;
   const capped = Number.isFinite(preview.maxLevel);
-  setText(ownedEl, `已有 ${count}${capped ? ` / ${preview.maxLevel}` : ''} ${item.unit || '次'}`);
-  setText(costEl, formatAmount(preview.cost));
+  const countText = `${count}${capped ? ` / ${preview.maxLevel}` : ''}`;
+  setText(ownedEl, t('shop.owned', { count: countText, unit: item.unit || t('unit.times') }));
+  setText(costEl, formatAmount(preview.cost, LANG));
 
   if (Array.isArray(item.levels) && item.levels.length > 0) {
     const currentLevel = count > 0 ? item.levels[Math.min(count, item.levels.length) - 1] : null;
     const nextLevel = item.levels[count] || null;
     if (nextLevel && !preview.maxed) {
-      setText(descEl, `下一级 Lv.${count + 1}「${nextLevel.name}」：${nextLevel.text}`);
+      setText(descEl, t('shop.levelNext', { level: count + 1, name: nextLevel.name, text: nextLevel.text }));
     } else if (currentLevel) {
-      setText(descEl, `Lv.${count}「${currentLevel.name}」：${currentLevel.text}`);
+      setText(descEl, t('shop.levelCurrent', { level: count, name: currentLevel.name, text: currentLevel.text }));
     }
     if (ctaEl) {
       if (preview.current && !preview.maxed && nextLevel) {
-        setText(ctaEl, `升到 ${count + 1} 级 · ${nextLevel.name}`);
+        setText(ctaEl, t('shop.upgradeTo', { level: count + 1, name: nextLevel.name }));
       } else {
-        setText(ctaEl, item.cta || '购买');
+        setText(ctaEl, item.cta || t('shop.ctaDefault'));
       }
     }
   } else {
@@ -604,29 +618,29 @@ function renderShopCard(entry) {
 
   if (maxEffectEl) {
     const maxText = describeFacilityMaxEffect(item);
-    setText(maxEffectEl, preview.maxed ? `满级效果已生效：${maxText}` : `满级效果：${maxText}`);
+    setText(maxEffectEl, t(preview.maxed ? 'shop.maxEffectActive' : 'shop.maxEffect', { text: maxText }));
     setFlag(maxEffectEl, 'is-active', preview.maxed);
   }
 
-  let hint = '现在就能买';
+  let hint = t('shop.hintReady');
   let hintOk = true;
   if (!preview.current) {
-    hint = '旧层级商品，已被当前组织取代';
+    hint = t('shop.hintRetired');
     hintOk = false;
   } else if (preview.obsolete) {
-    hint = '旧教育已随科技阶段过时，升级社会组织后换新的教育方式';
+    hint = t('shop.hintObsolete');
     hintOk = false;
   } else if (preview.maxed) {
-    hint = item.maxLevelEffect ? '已满级，配套效果已生效' : '已满级，不能继续加';
+    hint = item.maxLevelEffect ? t('shop.hintMaxedEffect') : t('shop.hintMaxed');
     hintOk = false;
   } else if (!preview.cashOk) {
-    hint = '现金不够，攒一攒';
+    hint = t('shop.hintNoCash');
     hintOk = false;
   } else if (preview.blockReason === 'workspace') {
-    hint = '工位已满，先扩建工位或升级社会组织';
+    hint = t('shop.hintNoWorkspace');
     hintOk = false;
   } else if (preview.blockReason === 'tier') {
-    hint = '已到当前层级的人力上限，先升级社会组织';
+    hint = t('shop.hintTierCap');
     hintOk = false;
   }
   setText(hintEl, hint);
@@ -659,7 +673,7 @@ function sortShopCards() {
   if (!grid) return;
   const ranked = Array.from(shopEls.values()).map((entry) => {
     const preview = previewShopPurchase(state, entry.item.id, cfg);
-    const isWelfare = entry.item.factor === 'B' && entry.item.tag === '福利';
+    const isWelfare = entry.item.factor === 'B' && entry.item.tag === t('shop.tagWelfare');
     return {
       entry,
       canBuy: preview && preview.canBuy ? 0 : 1,
@@ -694,7 +708,7 @@ function buildShopTiers() {
   const head = make('header', 'shop-tier-head');
   const badge = make('span', 'stage-id', tier.id);
   const title = make('h3', 'shop-tier-title');
-  title.append(tier.name, ' ', make('small', null, `当前层级 · ${items.length} 件商品`));
+  title.append(tier.name, ' ', make('small', null, t('shop.tierHead', { count: items.length })));
   head.append(badge, title);
 
   const grid = make('div', 'shop-grid');
@@ -718,7 +732,7 @@ function buildTierTrack() {
     step.dataset.tier = String(tier.tier);
     const idEl = make('span', 'tier-step-id', tier.id);
     const nameEl = make('span', 'tier-step-name', tier.name);
-    const stateEl = make('span', 'tier-step-state', '未解锁');
+    const stateEl = make('span', 'tier-step-state', t('tier.locked'));
     step.append(idEl, nameEl, stateEl);
     steps.append(step);
     tierStepEls.push({ tier, step, nameEl, stateEl });
@@ -749,15 +763,15 @@ function renderTierTrack() {
     setFlag(step, 'is-current', isCurrent);
     setFlag(step, 'is-done', isDone);
     setFlag(step, 'is-locked', locked);
-    setText(nameEl, locked ? '？？？' : tier.name);
-    setText(stateEl, isCurrent ? '当前' : isDone ? '已走过' : '未解锁');
+    setText(nameEl, locked ? t('mystery.tier') : tier.name);
+    setText(stateEl, isCurrent ? t('tier.current') : isDone ? t('tier.passed') : t('tier.locked'));
   }
 
   const info = getTierUpgradeInfo(state, cfg);
   const { title, desc, req, btn } = tierUpgradeEls;
   if (info.maxed) {
-    setText(title, `当前社会组织：${info.currentTier.id} ${info.currentTier.name}`);
-    setText(desc, `已是最高层级，人力上限 ${info.currentTier.tierCapacity} 人。`);
+    setText(title, t('tier.titleCurrent', { id: info.currentTier.id, name: info.currentTier.name }));
+    setText(desc, t('tier.descMaxed', { n: info.currentTier.tierCapacity }));
     setText(req, '');
     btn.hidden = true;
     return;
@@ -766,24 +780,23 @@ function renderTierTrack() {
   const next = info.nextTier;
   const discountNote =
     info.tierDiscount > 0
-      ? `（支线折扣 −${Math.round(info.tierDiscount * 100)}%，原价 ${formatAmount(info.baseCost)}）`
+      ? t('tier.discountNote', {
+          pct: Math.round(info.tierDiscount * 100),
+          cost: formatAmount(info.baseCost, LANG),
+        })
       : '';
-  setText(title, `下一层级：${next.id} ？？？`);
+  setText(title, t('tier.titleNext', { id: next.id }));
   setText(
     desc,
     info.techMet
-      ? '升级后解锁这一层的组织、商品和新的教育方式。'
-      : `需要先完成主线科技「${info.missingNames.join('、')}」。`,
+      ? t('tier.descReady')
+      : t('tier.descMissing', { names: info.missingNames.join(listSep) }),
   );
-  setText(
-    req,
-    info.techMet
-      ? `升级费 ${formatAmount(info.cost)}${discountNote}`
-      : `里程碑未达成 · 升级费 ${formatAmount(info.cost)}${discountNote}`,
-  );
+  const costText = `${formatAmount(info.cost, LANG)}${discountNote}`;
+  setText(req, info.techMet ? t('tier.reqReady', { cost: costText }) : t('tier.reqMissing', { cost: costText }));
   setFlag(req, 'is-met', info.techMet);
   btn.hidden = false;
-  setText(btn, `升级 · ${formatAmount(info.cost)} 现金`);
+  setText(btn, t('tier.upgradeBtn', { cost: formatAmount(info.cost, LANG) }));
   setFlag(btn, 'is-short', !info.canUpgrade);
   btn.setAttribute('aria-disabled', info.canUpgrade ? 'false' : 'true');
 }
@@ -845,25 +858,26 @@ function renderScratchpadPanel(force = false) {
     const changed = lastScratchKey !== '' && key !== lastScratchKey;
     lastScratchKey = key;
     const sideHtml = sides.length
-      ? `<div class="scratch-side"><span class="scratch-side-label">辅助技巧</span>${sides
+      ? `<div class="scratch-side"><span class="scratch-side-label">${t('scratch.sideLabel')}</span>${sides
           .map((side) => `<span class="side-chip">${side.sideNote || side.name}</span>`)
           .join('')}</div>`
       : '';
+    const times = t('scratch.mathTimes');
     scratchPanelEl.innerHTML = `
       <article class="scratch-card">
         <span class="card-tape" aria-hidden="true"></span>
         <header class="scratch-head">
           <div>
-            <p class="scratch-kicker">计算员的草稿纸 · 当前生产方式</p>
+            <p class="scratch-kicker">${t('scratch.panelKicker')}</p>
             <h3 class="scratch-title">${scratch.title || latest.name}</h3>
           </div>
           <span class="scratch-stage">${stage ? `${stage.id} · ${stage.title}` : ''}</span>
         </header>
-        <div class="scratch-visual">${renderScratchpad(scratch.template, scratch.data)}</div>
+        <div class="scratch-visual">${renderScratchpad(scratch.template, scratch.data, LANG)}</div>
         <p class="scratch-caption">${scratch.caption || latest.description}</p>
         ${sideHtml}
         <div class="scratch-math">
-          <div class="scratch-per">实际单人产能 = P × E × B = <b data-sp="p"></b> × <b data-sp="e"></b> × <b data-sp="b"></b> = <b class="scratch-per-val" data-sp="per"></b> Token/秒</div>
+          <div class="scratch-per">${t('scratch.mathPrefix')}<b data-sp="p"></b>${times}<b data-sp="e"></b>${times}<b data-sp="b"></b> = <b class="scratch-per-val" data-sp="per"></b>${t('scratch.mathUnit')}</div>
           <p class="scratch-per-note" data-sp="note"></p>
         </div>
       </article>`;
@@ -877,13 +891,17 @@ function renderScratchpadPanel(force = false) {
   const f = computeFactors(state, cfg);
   const per = f.P * f.E * f.B;
   const set = (selector, text) => setText(scratchPanelEl.querySelector(selector), text);
-  set('[data-sp="p"]', formatFactor('P', f.P));
-  set('[data-sp="e"]', formatFactor('E', f.E));
-  set('[data-sp="b"]', formatFactor('B', f.B));
-  set('[data-sp="per"]', per >= 1000 ? formatAmount(per) : per.toFixed(2));
+  set('[data-sp="p"]', formatFactor('P', f.P, LANG));
+  set('[data-sp="e"]', formatFactor('E', f.E, LANG));
+  set('[data-sp="b"]', formatFactor('B', f.B, LANG));
+  set('[data-sp="per"]', per >= 1000 ? formatAmount(per, LANG) : per.toFixed(2));
   set(
     '[data-sp="note"]',
-    `理论单人产能 P = ${formatFactor('P', f.P)}；实际单人产能 = P × E × B；全工位 N = ${f.N}，合计 TPS = ${formatTps(f.tps)} Token/秒。`,
+    t('scratch.perNote', {
+      p: formatFactor('P', f.P, LANG),
+      n: f.N,
+      tps: formatTps(f.tps, LANG),
+    }),
   );
 }
 
@@ -914,47 +932,44 @@ function renderBench() {
     renderedPersons = shown;
     workerBenchEl.textContent = '';
     if (shown === 0) {
-      workerBenchEl.append(make('span', 'bench-empty', '工位空着。领取第一双手后，这里会出现第一位计算员。'));
+      workerBenchEl.append(make('span', 'bench-empty', t('bench.empty')));
     } else {
       for (let i = 0; i < shown; i += 1) {
         const btn = make('button', 'worker-person');
         btn.type = 'button';
         btn.dataset.workerIndex = String(i);
         btn.style.setProperty('--tilt', `${((i % 5) - 2) * 1.4}deg`);
-        btn.setAttribute('aria-label', `查看第 ${i + 1} 位计算员的草稿纸`);
+        btn.setAttribute('aria-label', t('bench.personAria', { n: i + 1 }));
         btn.setAttribute('aria-controls', 'scratch-panel');
         btn.setAttribute('aria-expanded', scratchOpen ? 'true' : 'false');
         btn.innerHTML = personSvg(i);
         workerBenchEl.append(btn);
       }
       if (workers > MAX_VISUAL_WORKERS) {
-        workerBenchEl.append(make('span', 'bench-more', `还有 ${workers - MAX_VISUAL_WORKERS} 位在其他工位`));
+        workerBenchEl.append(make('span', 'bench-more', t('bench.more', { n: workers - MAX_VISUAL_WORKERS })));
       }
     }
     if (scratchOpen) updatePersonAria();
   } else if (workers > MAX_VISUAL_WORKERS) {
-    setText(workerBenchEl.querySelector('.bench-more'), `还有 ${workers - MAX_VISUAL_WORKERS} 位在其他工位`);
+    setText(workerBenchEl.querySelector('.bench-more'), t('bench.more', { n: workers - MAX_VISUAL_WORKERS }));
   }
 
   if (workers === 0 && scratchOpen) closeScratchpad();
 
-  setText(benchCountEl, `N ${workers} / Nmax ${cap.nmax} 人`);
-  benchCountEl.title = `层级上限 C_tier = ${cap.tierCap}，工位容量 C_workspace = ${cap.workspaceCapacity}`;
-  setText(benchTierChipEl, `${cap.tier.id} ${cap.tier.name} · 层级上限 ${cap.tierCap}`);
-  setText(nmxNoteEl, `Nmax = min(层级上限 ${cap.tierCap}, 工位 ${cap.workspaceCapacity}) = ${cap.nmax}`);
+  setText(benchCountEl, t('bench.count', { workers, nmax: cap.nmax }));
+  benchCountEl.title = t('bench.countTitle', { tier: cap.tierCap, workspace: cap.workspaceCapacity });
+  setText(benchTierChipEl, t('bench.tierChip', { id: cap.tier.id, name: cap.tier.name, cap: cap.tierCap }));
+  setText(nmxNoteEl, t('bench.nmaxNote', { tier: cap.tierCap, workspace: cap.workspaceCapacity, nmax: cap.nmax }));
   setText(miniEls.nmax, String(cap.nmax));
 
   if (workers === 0) {
     benchWarningEl.hidden = true;
-    setText(benchHintEl, '领取第一双手后，这里会出现第一位计算员。');
+    setText(benchHintEl, t('bench.hintEmpty'));
   } else {
-    setText(benchHintEl, hoverQuery.matches ? '悬停查看草稿纸' : '点按小人查看草稿纸');
+    setText(benchHintEl, hoverQuery.matches ? t('bench.hintHover') : t('bench.hintTap'));
     if (cap.full) {
       benchWarningEl.hidden = false;
-      setText(
-        benchWarningEl,
-        `工位已满（N ${workers} / Nmax ${cap.nmax}），去商店扩建工位或升级社会组织层级。`,
-      );
+      setText(benchWarningEl, t('bench.warningFull', { workers, nmax: cap.nmax }));
     } else {
       benchWarningEl.hidden = true;
     }
@@ -977,13 +992,18 @@ function renderBench() {
 // ---------- 草稿本面板 ----------
 
 function formatSavedAt(ts) {
-  if (!ts) return '刚刚';
+  if (!ts) return t('time.justNow');
   const d = new Date(ts);
   const now = new Date();
   const hh = String(d.getHours()).padStart(2, '0');
   const mm = String(d.getMinutes()).padStart(2, '0');
-  if (d.toDateString() === now.toDateString()) return `今天 ${hh}:${mm}`;
-  return `${d.getMonth() + 1} 月 ${d.getDate()} 日 ${hh}:${mm}`;
+  const time = `${hh}:${mm}`;
+  if (d.toDateString() === now.toDateString()) return t('time.today', { time });
+  const date =
+    LANG === 'zh'
+      ? `${d.getMonth() + 1} 月 ${d.getDate()} 日`
+      : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  return t('time.date', { date, time });
 }
 
 function saveSummary(entry) {
@@ -991,23 +1011,31 @@ function saveSummary(entry) {
   const cap = computeCapacity(st, cfg);
   if (!st.firstHandsClaimed) {
     return {
-      line: `${cap.tier.id} ${cap.tier.name} · 还没有领取第一双手`,
-      sub: '点进这一页，从 0 元领取第一双手开始。',
+      line: t('save.summaryNotClaimed', { tier: `${cap.tier.id} ${cap.tier.name}` }),
+      sub: t('save.summaryNotClaimedSub'),
     };
   }
   const factors = computeFactors(st, cfg);
   const mainTotal = cfg.technologies.filter((tech) => tech.kind === 'main').length;
   const mainDone = cfg.technologies.filter((tech) => tech.kind === 'main' && st.researchedIds.includes(tech.id)).length;
-  const where = st.stage >= 1 ? '第零阶段已完成' : `${cap.tier.id} ${cap.tier.name}`;
-  const line = `${where} · 主线 ${mainDone}/${mainTotal} · N ${factors.N}/${cap.nmax} · TPS ${formatTps(factors.tps)}`;
-  const sub = `P ${formatFactor('P', factors.P)} · E ${formatFactor('E', factors.E)} · B ${formatFactor('B', factors.B)}`;
+  const where = st.stage >= 1 ? t('save.summaryStageDone') : `${cap.tier.id} ${cap.tier.name}`;
+  const line = t('save.summaryLine', {
+    where,
+    done: mainDone,
+    total: mainTotal,
+    n: factors.N,
+    nmax: cap.nmax,
+    tps: formatTps(factors.tps, LANG),
+  });
+  const sub = `P ${formatFactor('P', factors.P, LANG)} · E ${formatFactor('E', factors.E, LANG)} · B ${formatFactor('B', factors.B, LANG)}`;
   return { line, sub };
 }
 
 function updateDraftChip() {
   const entry = getActiveSave(library);
-  setText(draftChipEl, entry ? entry.name : '草稿 1');
-  draftChipEl.title = `当前草稿：${entry ? entry.name : '草稿 1'} · 点击打开草稿本`;
+  const name = entry ? entry.name : t('save.fallbackName');
+  setText(draftChipEl, name);
+  draftChipEl.title = t('topbar.draftTitle', { name });
 }
 
 function renderNotebook() {
@@ -1021,26 +1049,26 @@ function renderNotebook() {
     const top = make('div', 'save-top');
     const nameEl = make('h3', 'save-name', entry.name);
     top.append(nameEl);
-    if (active) top.append(make('span', 'save-badge', '正在用'));
+    if (active) top.append(make('span', 'save-badge', t('save.active')));
 
     const summary = saveSummary(entry);
     const summaryEl = make('p', 'save-summary', summary.line);
     const subEl = make('p', 'save-sub', summary.sub);
-    const metaEl = make('p', 'save-meta', `最近保存 ${formatSavedAt(entry.updatedAt)}`);
+    const metaEl = make('p', 'save-meta', t('save.lastSaved', { time: formatSavedAt(entry.updatedAt) }));
 
     const actions = make('div', 'save-actions');
     if (!active) {
-      const switchBtn = make('button', 'mini-btn save-btn save-switch', '切换到这一页');
+      const switchBtn = make('button', 'mini-btn save-btn save-switch', t('save.switch'));
       switchBtn.type = 'button';
       switchBtn.dataset.saveAction = 'switch';
       switchBtn.dataset.saveId = entry.id;
       actions.append(switchBtn);
     }
-    const renameBtn = make('button', 'mini-btn save-btn', '改名');
+    const renameBtn = make('button', 'mini-btn save-btn', t('save.rename'));
     renameBtn.type = 'button';
     renameBtn.dataset.saveAction = 'rename';
     renameBtn.dataset.saveId = entry.id;
-    const deleteBtn = make('button', 'mini-btn save-btn danger', '删除');
+    const deleteBtn = make('button', 'mini-btn save-btn danger', t('save.delete'));
     deleteBtn.type = 'button';
     deleteBtn.dataset.saveAction = 'delete';
     deleteBtn.dataset.saveId = entry.id;
@@ -1062,7 +1090,7 @@ function startRenameSave(id) {
   input.type = 'text';
   input.value = entry.name;
   input.maxLength = 24;
-  input.setAttribute('aria-label', '草稿名称');
+  input.setAttribute('aria-label', t('save.nameInputAria'));
   nameEl.replaceWith(input);
   input.focus();
   input.select();
@@ -1075,9 +1103,9 @@ function startRenameSave(id) {
       if (renameSave(library, id, input.value)) {
         const renamed = findSave(library, id);
         saveState('rename');
-        showToast(`已改名为「${renamed.name}」`, 'ok');
+        showToast(t('toast.renamed', { name: renamed.name }), 'ok');
       } else {
-        showToast('名字不能为空', 'error');
+        showToast(t('toast.nameEmpty'), 'error');
       }
     }
     renderNotebook();
@@ -1109,12 +1137,12 @@ function doSwitchSave(id) {
   saveState('switch');
   renderAll();
   setView('bench');
-  showToast(`已切换到「${target.name}」`, 'ok');
+  showToast(t('toast.switched', { name: target.name }), 'ok');
 }
 
 function doCreateSave() {
   flushActiveSave();
-  const entry = addSave(library, cfg, Date.now());
+  const entry = addSave(library, cfg, Date.now(), defaultSaveName(library.nextSeq));
   library.activeId = entry.id;
   state = entry.state;
   syncDerived(state, cfg);
@@ -1122,7 +1150,7 @@ function doCreateSave() {
   saveState('new-save');
   renderAll();
   setView('bench');
-  showToast(`已新建「${entry.name}」`, 'ok');
+  showToast(t('toast.created', { name: entry.name }), 'ok');
 }
 
 function askDeleteSave(id) {
@@ -1130,14 +1158,12 @@ function askDeleteSave(id) {
   if (!entry) return;
   const isLast = library.saves.length === 1;
   openConfirm({
-    title: `删除「${entry.name}」？`,
-    desc: isLast
-      ? '这是草稿本里最后一页，删除后会补上一页全新的空草稿。'
-      : '这一页的 Token、现金、科技、社会组织和商店进度都会被清空，无法恢复。',
-    confirmLabel: '删除',
+    title: t('confirm.deleteTitle', { name: entry.name }),
+    desc: isLast ? t('confirm.deleteLastDesc') : t('confirm.deleteDesc'),
+    confirmLabel: t('confirm.deleteBtn'),
     onConfirm: () => {
       const wasActive = library.activeId === id;
-      const result = removeSave(library, id, cfg, Date.now());
+      const result = removeSave(library, id, cfg, Date.now(), defaultSaveName);
       if (!result.removed) return;
       if (wasActive) {
         const next = getActiveSave(library);
@@ -1150,7 +1176,7 @@ function askDeleteSave(id) {
       }
       saveState('delete');
       renderNotebook();
-      showToast(`已删除「${entry.name}」`, 'ok');
+      showToast(t('toast.deleted', { name: entry.name }), 'ok');
     },
   });
 }
@@ -1158,9 +1184,9 @@ function askDeleteSave(id) {
 function askResetCurrentDraft() {
   const entry = getActiveSave(library);
   openConfirm({
-    title: `清空「${entry.name}」？`,
-    desc: '这一页的 Token、现金、科技、社会组织和商店进度都会清空，无法恢复。其他草稿不受影响。',
-    confirmLabel: '清空重来',
+    title: t('confirm.resetTitle', { name: entry.name }),
+    desc: t('confirm.resetDesc'),
+    confirmLabel: t('confirm.resetBtn'),
     onConfirm: () => {
       state = createInitialState(cfg);
       syncDerived(state, cfg);
@@ -1169,7 +1195,7 @@ function askResetCurrentDraft() {
       renderAll();
       renderNotebook();
       setView('bench');
-      showToast('当前草稿已清空', 'ok');
+      showToast(t('toast.reset'), 'ok');
     },
   });
 }
@@ -1200,18 +1226,25 @@ let toastTimer = null;
 
 // 失败提示只保留简短原因，详细说明放在帮助文档里。
 function shortError(result) {
-  if (!result) return '操作失败';
-  if (result.resource === 'cash') return `现金不足，还差 ${formatAmount(result.shortfall)}`;
-  if (result.resource === 'tokens') return `Token 不足，还差 ${formatAmount(result.shortfall)}`;
-  if (result.resource === 'workspace') return `工位不足，还差 ${result.shortfall} 个`;
-  if (result.resource === 'tier') return '已到层级人力上限';
-  if (result.maxed) return '已经满级';
-  if (result.obsolete) return '教育方式已过时，先升级社会组织';
-  if (result.locked) return '尚未解锁，先升级社会组织';
-  if (result.retired) return '旧层级商品已退场';
-  if (result.missingPrerequisites) return '前置科技未完成';
-  if (result.missingTechs) return '主线里程碑未达成';
-  return String(result.message || '操作失败').split(/[，。；：]/)[0];
+  if (!result) return t('error.failed');
+  if (result.resource === 'cash') return t('error.cash', { n: formatAmount(result.shortfall, LANG) });
+  if (result.resource === 'tokens') return t('error.tokens', { n: formatAmount(result.shortfall, LANG) });
+  if (result.resource === 'workspace') return t('error.workspace', { n: formatAmount(result.shortfall, LANG) });
+  if (result.resource === 'tier') return t('error.tier');
+  if (result.maxed) return t('error.maxed');
+  if (result.obsolete) return t('error.obsolete');
+  if (result.locked) return t('error.locked');
+  if (result.retired) return t('error.retired');
+  if (result.missingPrerequisites) return t('error.prereq');
+  if (result.missingTechs) return t('error.missingTechs');
+  if (result.code === 'already-claimed') return t('error.alreadyClaimed');
+  if (result.code === 'already-researched') return t('error.alreadyResearched');
+  if (result.code === 'no-tech') return t('error.noTech');
+  if (result.code === 'no-item') return t('error.noItem');
+  if (result.code === 'max-tier') return t('error.maxTier');
+  if (result.code === 'bad-ratio') return t('error.badRatio');
+  if (result.code === 'bad-speed') return t('error.badSpeed');
+  return t('error.failed');
 }
 
 function showToast(message, type = 'ok') {
@@ -1264,25 +1297,26 @@ function renderHud() {
   const factors = computeFactors(state, cfg);
   const rates = computeRates(state, cfg);
 
-  for (const key of FACTOR_KEYS) setText(factorValEls[key], formatFactor(key, factors[key]));
-  setText(tpsBigEl, formatTps(factors.tps));
-  setText(flowTpsEl, formatTps(factors.tps));
-  setText(miniEls.n, formatFactor('N', factors.N));
-  setText(miniEls.p, formatFactor('P', factors.P));
-  setText(miniEls.e, formatFactor('E', factors.E));
-  setText(miniEls.b, formatFactor('B', factors.B));
-  setText(miniEls.tps, formatTps(factors.tps));
+  for (const key of FACTOR_KEYS) setText(factorValEls[key], formatFactor(key, factors[key], LANG));
+  setText(tpsBigEl, formatTps(factors.tps, LANG));
+  setText(flowTpsEl, formatTps(factors.tps, LANG));
+  setText(miniEls.n, formatFactor('N', factors.N, LANG));
+  setText(miniEls.p, formatFactor('P', factors.P, LANG));
+  setText(miniEls.e, formatFactor('E', factors.E, LANG));
+  setText(miniEls.b, formatFactor('B', factors.B, LANG));
+  setText(miniEls.tps, formatTps(factors.tps, LANG));
+  const perSec = t('unit.perSec');
 
-  setText(tokensValEl, formatAmount(state.tokens));
-  setText(tokensKeepRateEl, `+${formatAmount(rates.keepRate)} /秒`);
-  setText(totalTokensEl, formatAmount(state.totalTokens));
-  setText(cashValEl, formatAmount(state.cash));
-  setText(cashIncomeRateEl, `+${formatAmount(rates.incomeRate)} /秒`);
-  setText(totalCashEl, formatAmount(state.totalCash));
-  setText(miniEls.tokens, formatAmount(state.tokens));
-  setText(miniEls.cash, formatAmount(state.cash));
-  setText(miniEls.keep, `+${formatAmount(rates.keepRate)}/秒`);
-  setText(miniEls.income, `+${formatAmount(rates.incomeRate)}/秒`);
+  setText(tokensValEl, formatAmount(state.tokens, LANG));
+  setText(tokensKeepRateEl, `+${formatAmount(rates.keepRate, LANG)} ${perSec}`);
+  setText(totalTokensEl, formatAmount(state.totalTokens, LANG));
+  setText(cashValEl, formatAmount(state.cash, LANG));
+  setText(cashIncomeRateEl, `+${formatAmount(rates.incomeRate, LANG)} ${perSec}`);
+  setText(totalCashEl, formatAmount(state.totalCash, LANG));
+  setText(miniEls.tokens, formatAmount(state.tokens, LANG));
+  setText(miniEls.cash, formatAmount(state.cash, LANG));
+  setText(miniEls.keep, `+${formatAmount(rates.keepRate, LANG)}${perSec}`);
+  setText(miniEls.income, `+${formatAmount(rates.incomeRate, LANG)}${perSec}`);
 
   const sellPct = Math.round(state.saleRatio * 100);
   const keepPct = 100 - sellPct;
@@ -1298,9 +1332,9 @@ function renderHud() {
     keepFocusEl.hidden = keepFocusPct <= 0;
     setText(keepFocusEl, `+${keepFocusPct}%`);
   }
-  setText(sellRateEl, `+${formatAmount(rates.incomeRate)} /秒`);
-  setText(keepRateEl, `+${formatAmount(rates.keepRate)} /秒`);
-  setText(sliderReadoutEl, `自留 ${keepPct}% · 出售 ${sellPct}%`);
+  setText(sellRateEl, `+${formatAmount(rates.incomeRate, LANG)} ${perSec}`);
+  setText(keepRateEl, `+${formatAmount(rates.keepRate, LANG)} ${perSec}`);
+  setText(sliderReadoutEl, t('flow.readout', { keep: keepPct, sell: sellPct }));
   if (Number(sliderEl.value) !== sellPct) sliderEl.value = String(sellPct);
   sliderEl.style.setProperty('--fill', `${sellPct}%`);
   for (const btn of ratioButtons) {
@@ -1314,7 +1348,9 @@ function renderHud() {
   const nextStage = cfg.stages[1];
   setText(
     stageLabelEl,
-    state.stage >= 1 ? `${stage0.label}已完成 · ${nextStage.label}：${nextStage.name}` : `${stage0.label} · ${stage0.name}`,
+    state.stage >= 1
+      ? t('stage.labelDone', { stage: stage0.label, nextLabel: nextStage.label, nextName: nextStage.name })
+      : t('stage.labelCurrent', { label: stage0.label, name: stage0.name }),
   );
   const complete = state.stage >= 1;
   if (complete && !wasComplete) {
@@ -1349,7 +1385,7 @@ function buildJourney() {
   const rulerCard = make('section', 'jruler-card');
   const rulerHead = make('header', 'jruler-head');
   const readoutEl = make('span', 'jruler-readout', '');
-  rulerHead.append(make('h3', null, '主线路程尺'), readoutEl);
+  rulerHead.append(make('h3', null, t('journey.rulerTitle')), readoutEl);
   const inner = make('div', 'jruler-inner');
   const bar = make('div', 'jruler-bar');
   const fillEl = make('div', 'jruler-fill');
@@ -1376,13 +1412,13 @@ function buildJourney() {
   }
   const markerEl = make('div', 'jruler-marker');
   markerEl.setAttribute('aria-hidden', 'true');
-  const flagEl = make('span', 'jruler-flag', '现在');
+  const flagEl = make('span', 'jruler-flag', t('journey.now'));
   bar.append(markerEl, flagEl);
   inner.prepend(bar);
   rulerCard.append(rulerHead, inner);
 
   const mini = make('div', 'jruler-mini');
-  mini.append(make('span', 'jruler-mini-label', '社会组织'));
+  mini.append(make('span', 'jruler-mini-label', t('journey.tiersLabel')));
   const dots = make('div', 'jruler-tier-dots');
   const dotEls = [];
   for (const tier of cfg.socialTiers) {
@@ -1409,7 +1445,7 @@ function buildJourney() {
   // 科技之路
   const techSection = make('section', 'journey-section');
   const techHead = make('header', 'journey-head');
-  techHead.append(make('h3', null, '科技之路'), make('span', 'journey-head-note', '点开节点查看当时的工作内容'));
+  techHead.append(make('h3', null, t('journey.techTitle')), make('span', 'journey-head-note', t('journey.techNote')));
   techSection.append(techHead);
   const techList = make('div', 'journey-stages');
   cfg.subStages.forEach((stage, stageIndex) => {
@@ -1433,8 +1469,8 @@ function buildJourney() {
       node.dataset.techId = tech.id;
       node.title = tech.description;
       const nameEl = make('b', 'jnode-name', tech.name);
-      const multEl = make('span', 'jnode-mult', tech.initial ? '起点' : `P ×${tech.effect?.pMultiplier ?? 1}`);
-      node.append(make('span', 'jnode-step', `第 ${idx + 1} 步`), nameEl, multEl);
+      const multEl = make('span', 'jnode-mult', tech.initial ? t('journey.start') : `P ×${tech.effect?.pMultiplier ?? 1}`);
+      node.append(make('span', 'jnode-step', t('journey.stepN', { n: idx + 1 })), nameEl, multEl);
       chain.append(node);
       journeyEls.techNodes.set(tech.id, { node, tech, kind: 'main', nameEl, multEl, realTitle: tech.description });
     });
@@ -1442,12 +1478,12 @@ function buildJourney() {
 
     if (sideTechs.length) {
       const sides = make('div', 'jsides');
-      sides.append(make('span', 'jsides-label', '支线'));
+      sides.append(make('span', 'jsides-label', t('journey.sideLabel')));
       for (const tech of sideTechs) {
         const side = make('div', 'jside');
         side.dataset.techId = tech.id;
         const anchor = findTech(cfg, tech.prerequisites[0]);
-        const realTitle = `${tech.description}${anchor ? `（挂在「${anchor.name}」旁）` : ''}`;
+        const realTitle = `${tech.description}${anchor ? t('journey.anchor', { name: anchor.name }) : ''}`;
         side.title = realTitle;
         const sideNameEl = make('b', 'jside-name', tech.name);
         const sideEffect = shortTechEffect(tech);
@@ -1485,7 +1521,7 @@ function buildJourney() {
   // 社会组织之路
   const tierSection = make('section', 'journey-section');
   const tierHead = make('header', 'journey-head');
-  tierHead.append(make('h3', null, '社会组织之路'), make('span', 'journey-head-note', '每升一层，旧设施退场，新设施接上'));
+  tierHead.append(make('h3', null, t('journey.tierTitle')), make('span', 'journey-head-note', t('journey.tierNote')));
   tierSection.append(tierHead);
   const tierList = make('div', 'journey-tiers');
   cfg.socialTiers.forEach((tier, idx) => {
@@ -1506,10 +1542,12 @@ function buildJourney() {
       const row = make('div', 'jitem');
       row.dataset.shopId = item.id;
       const maxEffectText = describeFacilityMaxEffect(item);
-      row.title = maxEffectText ? `${item.description} 满级效果：${maxEffectText}` : item.description;
+      row.title = maxEffectText
+        ? t('journey.maxEffectRow', { desc: item.description, effect: maxEffectText })
+        : item.description;
       const main = make('div', 'jitem-main');
       const itemEffectText = maxEffectText
-        ? `${describeShopEffect(item)} · 满级：${maxEffectText}`
+        ? `${describeShopEffect(item)}${t('journey.itemMaxSuffix', { effect: maxEffectText })}`
         : describeShopEffect(item);
       main.append(make('b', 'jitem-name', item.name), make('span', 'jitem-effect', itemEffectText));
       const ownedEl = make('span', 'jitem-owned', '');
@@ -1539,10 +1577,10 @@ function renderJourney() {
 
   journeySummaryEl.textContent = '';
   for (const text of [
-    `主线 ${mainDone} / ${mainTechs.length}`,
-    `支线 ${sideDone} / ${sideTechs.length}`,
+    t('journey.summaryMain', { done: mainDone, total: mainTechs.length }),
+    t('journey.summarySide', { done: sideDone, total: sideTechs.length }),
     `${cap.tier.id} ${cap.tier.name}`,
-    state.stage >= 1 ? '第零阶段已完成' : '第零阶段进行中',
+    state.stage >= 1 ? t('journey.stageDone') : t('journey.stageInProgress'),
   ]) {
     journeySummaryEl.append(make('span', 'goal-chip', text));
   }
@@ -1563,15 +1601,15 @@ function renderJourney() {
     ruler.flag.style.left = `${pct}%`;
     setFlag(ruler.flag, 'is-left', pct < 14);
     setFlag(ruler.flag, 'is-right', pct > 86);
-    setText(ruler.flag, mainDone >= ruler.mainTotal ? '走完啦' : `现在 · 第 ${mainDone + 1} 步`);
-    setText(ruler.readout, `已丈量 ${mainDone} / ${ruler.mainTotal} 步 · 约 ${mainDone} 厘米`);
+    setText(ruler.flag, mainDone >= ruler.mainTotal ? t('journey.allDone') : t('journey.stepFlag', { n: mainDone + 1 }));
+    setText(ruler.readout, t('journey.rulerReadout', { done: mainDone, total: ruler.mainTotal }));
     for (const { stage, tag } of ruler.stageTags) {
       const mts = cfg.technologies.filter((tech) => tech.stage === stage.id && tech.kind === 'main');
       const md = stageMainDone.get(stage.id) || 0;
       const started = md > 0 || stage.id === activeStageId;
       setFlag(tag, 'is-done', md === mts.length);
       setText(tag, started ? `${stage.id}${md === mts.length ? ' ✓' : ''}` : `${stage.id} ？`);
-      tag.title = started ? `${stage.id} ${stage.title}` : '还没走到这个子阶段';
+      tag.title = started ? `${stage.id} ${stage.title}` : t('journey.stageLockedBlurb');
     }
     for (const { tier, dot } of ruler.dotEls) {
       setFlag(dot, 'is-past', tier.tier < state.socialTier);
@@ -1581,7 +1619,13 @@ function renderJourney() {
     }
     setText(
       ruler.miniText,
-      `${cap.tier.id} ${cap.tier.name} · 已走过 ${state.socialTier - 1} / ${cfg.socialTiers.length} 层（当前第 ${state.socialTier} 层）`,
+      t('journey.tierLine', {
+        id: cap.tier.id,
+        name: cap.tier.name,
+        passed: state.socialTier - 1,
+        total: cfg.socialTiers.length,
+        current: state.socialTier,
+      }),
     );
   }
 
@@ -1594,16 +1638,16 @@ function renderJourney() {
     setFlag(node, 'is-locked', locked);
     if (locked) {
       // 还没走到的科技用问号代替，保持神秘
-      setText(nameEl, kind === 'side' ? '？' : '？？？');
-      if (multEl) setText(multEl, '？');
+      setText(nameEl, kind === 'side' ? t('journey.lockedSide') : t('journey.lockedMain'));
+      if (multEl) setText(multEl, t('journey.lockedSide'));
       if (metaEl) setText(metaEl, '');
       node.classList.remove('is-clickable');
       node.removeAttribute('role');
       node.removeAttribute('tabindex');
-      node.title = '还没走到这里，继续往前就会揭晓。';
+      node.title = t('journey.lockedTitle');
     } else {
       setText(nameEl, tech.name);
-      if (multEl) setText(multEl, tech.initial ? '起点' : `P ×${tech.effect?.pMultiplier ?? 1}`);
+      if (multEl) setText(multEl, tech.initial ? t('journey.start') : `P ×${tech.effect?.pMultiplier ?? 1}`);
       if (metaEl) {
         const sideEffect = shortTechEffect(tech);
         setText(metaEl, `P ×${tech.effect?.pMultiplier ?? 1}${sideEffect ? ` · ${sideEffect}` : ''}`);
@@ -1611,7 +1655,7 @@ function renderJourney() {
       node.classList.add('is-clickable');
       node.setAttribute('role', 'button');
       node.tabIndex = 0;
-      node.title = kind === 'main' ? `${realTitle} · 点击查看当时的工作内容` : `${realTitle} · 点击查看说明`;
+      node.title = kind === 'main' ? t('journey.clickMain', { title: realTitle }) : t('journey.clickSide', { title: realTitle });
     }
   }
 
@@ -1619,12 +1663,16 @@ function renderJourney() {
     const md = stageMainDone.get(stage.id) || 0;
     const sd = sts.filter((tech) => state.researchedIds.includes(tech.id)).length;
     const started = md > 0 || stage.id === activeStageId;
-    setText(progEl, `主线 ${md}/${mts.length}` + (sts.length ? ` · 支线 ${sd}/${sts.length}` : ''));
+    setText(
+      progEl,
+      t('journey.stageProgress', { done: md, total: mts.length }) +
+        (sts.length ? t('journey.stageSideProgress', { done: sd, total: sts.length }) : ''),
+    );
     setFlag(block, 'is-complete', md === mts.length && sd === sts.length);
     setFlag(block, 'is-active', md < mts.length && md > 0);
     setFlag(block, 'is-unstarted', !started);
-    setText(titleEl, started ? stage.title : '？？？');
-    setText(blurbEl, started ? stage.blurb : '走到这里时才会揭晓。');
+    setText(titleEl, started ? stage.title : t('journey.unstartedTitle'));
+    setText(blurbEl, started ? stage.blurb : t('journey.stageLockedBlurb'));
   }
 
   for (const { card, stampEl, tier, titleEl, blurbEl, listEl } of journeyEls.tiers.values()) {
@@ -1634,9 +1682,9 @@ function renderJourney() {
     setFlag(card, 'is-past', past);
     setFlag(card, 'is-current', current);
     setFlag(card, 'is-locked', locked);
-    setText(stampEl, current ? '当前' : past ? '已走过' : '未到达');
-    setText(titleEl, locked ? '？？？' : tier.name);
-    setText(blurbEl, locked ? '升级到这一层时才会揭晓。' : tier.blurb);
+    setText(stampEl, current ? t('tier.current') : past ? t('tier.passed') : t('tier.notReached'));
+    setText(titleEl, locked ? t('mystery.tier') : tier.name);
+    setText(blurbEl, locked ? t('journey.tierLockedBlurb') : tier.blurb);
     if (listEl) listEl.hidden = locked;
   }
 
@@ -1651,17 +1699,20 @@ function renderJourney() {
     setFlag(row, 'is-empty', count === 0);
     setFlag(row, 'is-maxed', maxed);
     setFlag(row, 'is-retired', (past || obsolete) && count > 0);
-    let label = '未置办';
+    let label = t('journey.itemNone');
     if (count > 0) {
-      label = `已购 ${count}${Number.isFinite(item.maxLevel) ? `/${item.maxLevel}` : ''}`;
+      label = t('journey.itemOwned', {
+        count,
+        max: Number.isFinite(item.maxLevel) ? `/${item.maxLevel}` : '',
+      });
       if (Array.isArray(item.levels) && item.levels[count - 1]) {
         label += ` · ${item.levels[count - 1].name}`;
       }
-      if (obsolete) label += ' · 已失效';
-      else if (past) label += ' · 已退场';
-      else if (maxed) label += ' · 满级';
+      if (obsolete) label += t('journey.itemExpired');
+      else if (past) label += t('journey.itemRetired');
+      else if (maxed) label += t('journey.itemMaxed');
     } else if (past) {
-      label = '当时未置办';
+      label = t('journey.itemNotOwnedThen');
     }
     setText(ownedEl, label);
   }
@@ -1690,11 +1741,11 @@ function renderShopVisibility() {
   if (block) block.classList.toggle('show-gone', showGoneShop);
   if (shopHistoryEl) shopHistoryEl.hidden = gone === 0;
   if (gone > 0) {
-    setText(shopHistoryToggleEl, showGoneShop ? `收起已置办齐的设施（${gone}）` : `展开已置办齐的设施（${gone}）`);
+    setText(shopHistoryToggleEl, t(showGoneShop ? 'shop.historyHide' : 'shop.historyShow', { n: gone }));
   }
   if (shopEmptyEl) {
     shopEmptyEl.hidden = visible !== 0;
-    setText(shopEmptyEl, '这一层都置办齐了，升级后换新设施。');
+    setText(shopEmptyEl, t('shop.empty'));
   }
 }
 
@@ -1726,8 +1777,8 @@ function updateLocalUi() {
     setText(
       localStatusEl,
       lastSavedAt
-        ? `本地存档：已自动保存 ${formatSavedAt(lastSavedAt)}`
-        : '本地存档：自动保存在当前浏览器',
+        ? t('notebook.localStatusSaved', { time: formatSavedAt(lastSavedAt) })
+        : t('notebook.localStatus'),
     );
   }
   updateDraftChip();
@@ -1751,7 +1802,7 @@ function saveSoon() {
 
 let pendingConfirm = null;
 
-function openConfirm({ title, desc, confirmLabel = '确定', onConfirm }) {
+function openConfirm({ title, desc, confirmLabel = t('reset.confirm'), onConfirm }) {
   pendingConfirm = onConfirm;
   setText(resetTitleEl, title);
   setText(resetDescEl, desc);
@@ -1781,7 +1832,43 @@ function resetUiForStateChange() {
 
 // ---------- 工作内容弹窗（主科技研究完成 / 来时路回看） ----------
 
-function openWorkModal(tech, { mode = 'journey', note = '' } = {}) {
+function buildResearchDetail(result) {
+  if (!result) return '';
+  if (result.tech?.completesStage) return t('work.detailStageDone');
+  const { before, after } = result;
+  const parts = [
+    t('work.detailP', {
+      before: formatFactor('P', before.P, LANG),
+      after: formatFactor('P', after.P, LANG),
+    }),
+  ];
+  if (result.educationExpired) {
+    const names = (result.expiredEducationIds || [])
+      .map((id) => cfg.shopItems.find((item) => item.id === id)?.name || id)
+      .join(listSep);
+    if ((result.educationBefore || 0) > 0) {
+      parts.push(
+        t('work.detailExpiredWithEdu', {
+          names,
+          before: result.educationBefore,
+          after: formatFactor('E', after.E, LANG),
+        }),
+      );
+    } else {
+      parts.push(t('work.detailExpiredNoEdu', { names }));
+    }
+  } else if (after.E < before.E - 1e-9) {
+    parts.push(
+      t('work.detailEduDrop', {
+        before: formatFactor('E', before.E, LANG),
+        after: formatFactor('E', after.E, LANG),
+      }),
+    );
+  }
+  return parts.join(t('work.detailSep'));
+}
+
+function openWorkModal(tech, { mode = 'journey', result = null } = {}) {
   const stage = cfg.subStages.find((entry) => entry.id === tech.stage);
   const stageLabel = stage ? `${stage.id} ${stage.title}` : '';
   workBodyEl.textContent = '';
@@ -1790,31 +1877,32 @@ function openWorkModal(tech, { mode = 'journey', note = '' } = {}) {
     const scratch = tech.scratchpad;
     const step = mainlineStep(tech);
     const researched = state.researchedIds.includes(tech.id);
-    let kicker = `下一步的工作内容 · 主线第 ${step} 步`;
-    if (mode === 'researched') kicker = `研究完成 · 工作内容变了 · 主线第 ${step} 步`;
-    else if (researched) kicker = `当时的工作内容 · 主线第 ${step} 步`;
+    let kicker = t('work.kickerNext', { step });
+    if (mode === 'researched') kicker = t('work.kickerDone', { step });
+    else if (researched) kicker = t('work.kickerJourney', { step });
     setText(workKickerEl, kicker);
     setText(workTitleEl, scratch.title || tech.name);
     const meta = make('p', 'work-meta', `${tech.name}${stageLabel ? ` · ${stageLabel}` : ''}`);
     const visual = make('div', 'work-visual');
-    visual.innerHTML = renderScratchpad(scratch.template, scratch.data);
+    visual.innerHTML = renderScratchpad(scratch.template, scratch.data, LANG);
     const caption = make('p', 'work-caption', scratch.caption || tech.description);
     const effects = describeTechEffects(tech);
     workBodyEl.append(meta, visual, caption);
-    if (note) {
-      const detail = note.replace(/^研究完成「[^」]+」[：!！]?\s*/, '');
-      if (detail) workBodyEl.append(make('p', 'work-detail', detail));
-    }
-    if (effects.length) workBodyEl.append(make('p', 'work-meta', `效果：${effects.join(' · ')}`));
+    const detail = buildResearchDetail(result);
+    if (detail) workBodyEl.append(make('p', 'work-detail', detail));
+    if (effects.length) workBodyEl.append(make('p', 'work-meta', `${t('work.effectPrefix')}${effects.join(' · ')}`));
   } else {
-    setText(workKickerEl, `支线${stageLabel ? ` · ${stageLabel}` : ''}`);
+    setText(
+      workKickerEl,
+      stageLabel ? t('work.kickerSideWithStage', { stage: stageLabel }) : t('work.kickerSide', { stage: '' }),
+    );
     setText(workTitleEl, tech.name);
     workBodyEl.append(make('p', 'work-caption', tech.description));
     const effects = describeTechEffects(tech);
     const extra = effects.filter((part) => !part.startsWith('P ×'));
-    if (extra.length) workBodyEl.append(make('p', 'work-meta', `效果：${extra.join(' · ')}`));
-    else if (effects.length) workBodyEl.append(make('p', 'work-meta', `效果：${effects.join(' · ')}`));
-    if (tech.sideNote) workBodyEl.append(make('p', 'work-meta', `草稿纸辅助：${tech.sideNote}`));
+    if (extra.length) workBodyEl.append(make('p', 'work-meta', `${t('work.effectPrefix')}${extra.join(' · ')}`));
+    else if (effects.length) workBodyEl.append(make('p', 'work-meta', `${t('work.effectPrefix')}${effects.join(' · ')}`));
+    if (tech.sideNote) workBodyEl.append(make('p', 'work-meta', t('work.sideHelper', { note: tech.sideNote })));
   }
 
   workLayer.hidden = false;
@@ -1828,13 +1916,13 @@ function closeWorkModal() {
 
 function openTierModal(tier) {
   workBodyEl.textContent = '';
-  setText(workKickerEl, `社会组织升级 · ${tier.id}`);
+  setText(workKickerEl, t('work.tierKicker', { id: tier.id }));
   setText(workTitleEl, tier.name);
   const visual = make('div', 'work-visual');
-  visual.innerHTML = renderTierScene(tier.scene);
+  visual.innerHTML = renderTierScene(tier.scene, LANG);
   const story = make('p', 'work-caption', tier.story || tier.blurb);
   const items = cfg.shopItems.filter((item) => item.tier === tier.tier).map((item) => item.name);
-  const meta = make('p', 'work-meta', `层级上限 ${tier.tierCapacity} 人 · 新设施：${items.join('、')}`);
+  const meta = make('p', 'work-meta', t('work.tierMeta', { cap: tier.tierCapacity, items: items.join(listSep) }));
   workBodyEl.append(visual, story, meta);
   workLayer.hidden = false;
   workOkBtn.focus();
@@ -1860,7 +1948,7 @@ function doClaim() {
   }
   renderAll();
   flashFactors(before, computeFactors(state, cfg));
-  showToast('已领取第一双手', 'ok');
+  showToast(t('toast.claimed'), 'ok');
   saveState('claim');
 }
 
@@ -1876,9 +1964,9 @@ function doResearch(techId, card) {
   flashFactors(before, result.after);
   saveState(`research:${result.tech.id}`);
   if (result.tech.kind === 'main') {
-    openWorkModal(result.tech, { mode: 'researched', note: result.message });
+    openWorkModal(result.tech, { mode: 'researched', result });
   } else {
-    showToast(`已研究「${result.tech.name}」`, 'ok');
+    showToast(t('toast.researched', { name: result.tech.name }), 'ok');
   }
   if (result.stageCompleted) {
     if (narrowQuery.matches) setView('bench');
@@ -1897,8 +1985,8 @@ function doBuy(itemId, card) {
   renderAll();
   flashFactors(before, result.after);
   const count = state.purchasedCounts[result.item.id] || 0;
-  if (Array.isArray(result.item.levels)) showToast(`「${result.item.name}」升到 ${count} 级`, 'ok');
-  else showToast(`已购买「${result.item.name}」`, 'ok');
+  if (Array.isArray(result.item.levels)) showToast(t('toast.levelUp', { name: result.item.name, level: count }), 'ok');
+  else showToast(t('toast.bought', { name: result.item.name }), 'ok');
   saveState(`buy:${result.item.id}`);
 }
 
@@ -1926,9 +2014,9 @@ function applySaleRatio(ratio, announce = false, event = null) {
   const pct = Math.round(state.saleRatio * 100);
   const keepPct = 100 - pct;
   const { sellEfficiency, keepEfficiency } = computeSplitEfficiency(state.saleRatio, cfg);
-  let message = `出售 ${pct}% · 自留 ${keepPct}%`;
-  if (sellEfficiency > 1 + 1e-9) message += `（现金 +${Math.round((sellEfficiency - 1) * 100)}%）`;
-  else if (keepEfficiency > 1 + 1e-9) message += `（Token +${Math.round((keepEfficiency - 1) * 100)}%）`;
+  let message = t('toast.ratio', { sell: pct, keep: keepPct });
+  if (sellEfficiency > 1 + 1e-9) message += t('toast.ratioCashBonus', { pct: Math.round((sellEfficiency - 1) * 100) });
+  else if (keepEfficiency > 1 + 1e-9) message += t('toast.ratioTokenBonus', { pct: Math.round((keepEfficiency - 1) * 100) });
   showToast(message, 'ok');
 }
 
@@ -1936,7 +2024,7 @@ function applySpeed(speed) {
   const result = setSpeed(state, speed, cfg);
   renderAll();
   if (result.ok) {
-    showToast(`时间流速 ${speed}×`, 'ok');
+    showToast(t('toast.speed', { speed }), 'ok');
     saveState('speed');
   } else {
     showToast(shortError(result), 'error');
@@ -2101,6 +2189,19 @@ resetLayer.addEventListener('click', (event) => {
   if (event.target === resetLayer) closeConfirm();
 });
 
+function switchLanguage() {
+  saveState();
+  const next = LANG === 'zh' ? 'en' : 'zh';
+  setLang(next);
+  // 地址里已有 ?lang= 时同步改成目标语言，避免刷新后被旧参数覆盖
+  const url = new URL(location.href);
+  url.searchParams.set('lang', next);
+  location.href = url.toString();
+}
+
+langBtn.addEventListener('click', switchLanguage);
+if (claimLangBtn) claimLangBtn.addEventListener('click', switchLanguage);
+
 helpBtn.addEventListener('click', openHelpModal);
 helpCloseBtn.addEventListener('click', closeHelpModal);
 helpLayer.addEventListener('click', (event) => {
@@ -2140,6 +2241,7 @@ window.addEventListener('pagehide', () => {
 
 // ---------- 启动与主循环 ----------
 
+applyStaticTranslations(LANG);
 buildTabs(topTabsEl, false);
 buildTabs(bottomTabsEl, true);
 buildResearch();
