@@ -734,9 +734,6 @@ export function researchTech(state, techId, cfg = DEFAULT_CONFIG) {
     // 新方法更复杂，已有的教育水平要打折扣，需要继续补教育
     state.educationLevel = Math.max(0, state.educationLevel - eduDrop);
   }
-  if (tech.completesStage) {
-    state.stage = Math.max(state.stage, tech.nextStage ?? 1);
-  }
   syncDerived(state, cfg);
   const discoveries = evaluateEvents(state, cfg);
   const contractResult = evaluateContracts(state, cfg);
@@ -753,7 +750,7 @@ export function researchTech(state, techId, cfg = DEFAULT_CONFIG) {
     message += `；新方法要重新学，E 教育利用率 ${formatFactor('E', before.E)} → ${formatFactor('E', after.E)}`;
   }
   if (tech.completesStage) {
-    message = `研究完成「${tech.name}」！第零阶段完成，下一时代待扩展。`;
+    message = `研究完成「${tech.name}」：第零阶段主线科技已全部掌握，下一时代需要把关键札记串联起来后才会开启。`;
   }
   return ok(message, {
     tech,
@@ -766,7 +763,8 @@ export function researchTech(state, techId, cfg = DEFAULT_CONFIG) {
     educationExpired: expiredEducation.length > 0,
     expiredEducationIds: expiredEducation.map((item) => item.id),
     changedFactors: diffFactors(before, after),
-    stageCompleted: Boolean(tech.completesStage),
+    stageCompleted: false,
+    mainlineCompleted: Boolean(tech.completesStage),
     newEvents: discoveries.events,
     newNotes: discoveries.notes,
     newContracts: contractResult.contracts,
@@ -930,11 +928,6 @@ export function sanitizeState(src, cfg = DEFAULT_CONFIG) {
   }
   state.educationLevel = Math.min(state.educationLevel, validEduBuys);
 
-  for (const tech of cfg.technologies) {
-    if (tech.completesStage && state.researchedIds.includes(tech.id)) {
-      state.stage = Math.max(state.stage, tech.nextStage ?? 1);
-    }
-  }
   state.stage = Math.min(state.stage, 999);
 
   // 旧存档没有札记字段时默认为空，并按已完成进度补触发事件，避免卡死

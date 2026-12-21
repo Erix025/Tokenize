@@ -63,6 +63,26 @@ export const EN_CONTENT = {
       title: 'Firelight and Shadows',
       text: 'A fresh log goes on the fire pit. Shadows sway on the wall, and the work in everyone’s hands gets a little brighter.',
     },
+    'note-repeated-addition': {
+      title: 'Repeated Addition',
+      text: 'The same number added again and again; the ledger grows longer by the line. If something could repeat that one step for us, it might save a good deal of lamp oil.',
+    },
+    'note-oral-teaching': {
+      title: 'Once More by Word of Mouth',
+      text: 'The same mnemonic is recited a hundred times a day. After a while, even the wind at the corner sounds like it is repeating it too.',
+    },
+    'note-lever': {
+      title: 'Lever and Fulcrum',
+      text: 'A wooden pole under a stone, pressed down lightly, lifts a millstone heavier than a person. Strength does not have to come from arms alone.',
+    },
+    'note-flowing-water': {
+      title: 'Flowing Water and the Wheel',
+      text: 'Water runs down the slope, and the wheel on the bank turns without stopping. Nobody pushes it, yet it keeps on turning.',
+    },
+    'note-transmission': {
+      title: 'Passing Motion Along',
+      text: 'Two millstones sit close together; when one turns, the other turns with it. Teeth catch on teeth, and the motion passes along.',
+    },
     'note-hand-at-limit': {
       title: 'The Limit of Repetition',
       text: 'The same single step, done ten thousand times by one person. Hands ache, lamps go out, yet the answer keeps waiting to be worked out again and again.',

@@ -571,13 +571,14 @@ test('科技：长主线 + 支线，前置、Token 扣除、不重复研究与 S
   assert.match(blockedRes.message, /还有 1 项/);
   assert.equal(blocked.stage, 0);
 
-  // 完成终点：扣除终点科技的 Token 成本，stage → 1
+  // 完成终点：扣除终点科技的 Token 成本，但科技树点满不会自动推进时代
   const tokensBefore = almost.tokens;
   const finalRes = researchTech(almost, 'model-inference');
   assert.equal(finalRes.ok, true);
-  assert.equal(finalRes.stageCompleted, true);
+  assert.equal(finalRes.mainlineCompleted, true);
+  assert.equal(finalRes.stageCompleted, false);
   assert.ok(Math.abs(almost.tokens - (tokensBefore - finalTech.cost)) < 1e-6);
-  assert.equal(almost.stage, 1);
+  assert.equal(almost.stage, 0);
   assert.equal(almost.researchedIds.length, TECHNOLOGIES.filter((t) => t.kind === 'main').length);
 
   // 支线不是毕业必需：此时仍有支线没研究
@@ -1060,13 +1061,13 @@ test('存档：序列化往返、容错、非法值清洗与旧存档兼容', ()
   assert.equal(legacy.cash, 12);
   assert.equal(legacy.tokens, 3);
 
-  // 已研究终点科技的存档，阶段自动补齐为 1
+  // 已研究终点科技的存档不会再被自动标记为下一时代
   const finished = started({ tokens: 100000000 });
   for (const tech of TECHNOLOGIES) {
     if (tech.kind === 'main' && !tech.initial) researchTech(finished, tech.id);
   }
   const resanitized = sanitizeState({ ...finished, stage: 0 });
-  assert.equal(resanitized.stage, 1);
+  assert.equal(resanitized.stage, 0);
 });
 
 test('配置驱动：科技、商品、社会层级数据完整；新增条目不需要改引擎', () => {
@@ -1459,12 +1460,60 @@ test('事件与札记：旧存档默认字段、非法 id 清洗，读档后能�
   const state = createInitialState(DEFAULT_CONFIG);
   claimFirstHands(state);
   state.tokens = 1e12;
+  state.cash = 1e12;
   const ids = DEFAULT_CONFIG.technologies.filter((tech) => tech.kind === 'main').map((tech) => tech.id);
   for (const id of ids) researchTech(state, id);
+  upgradeSocialTier(state);
   assert.ok(state.discoveredNoteIds.includes('note-hand-at-limit'));
+  assert.ok(state.discoveredNoteIds.includes('note-lever'));
   assert.equal(isKeyNotebookComplete(state, DEFAULT_CONFIG, 0), true);
   const resumed = sanitizeState(JSON.parse(JSON.stringify(state)), DEFAULT_CONFIG);
   assert.equal(isKeyNotebookComplete(resumed, DEFAULT_CONFIG, 0), true);
+});
+
+test('阶段 0 关键札记可达：不点满科技树也能收齐，科技树点满不自动换代', () => {
+  const state = started({ tokens: 1e12, cash: 1e12 });
+  assert.equal(state.stage, 0);
+  // 按正常进度推进到 0E 开端（矩阵乘法），期间升级到层级 2 拿到杠杆札记
+  const mainline = TECHNOLOGIES.filter((tech) => tech.kind === 'main' && tech.id !== 'finger-counting').map((tech) => tech.id);
+  const upToPlace = mainline.slice(0, mainline.indexOf('place-value') + 1);
+  for (const id of upToPlace) assert.equal(researchTech(state, id).ok, true, id);
+  assert.equal(upgradeSocialTier(state).ok, true);
+  assert.ok(state.discoveredNoteIds.includes('note-lever'));
+  const throughMatrix = mainline.slice(0, mainline.indexOf('matrix-multiplication') + 1);
+  for (const id of throughMatrix) {
+    if (!state.researchedIds.includes(id)) assert.equal(researchTech(state, id).ok, true, id);
+  }
+  assert.ok(state.discoveredNoteIds.includes('note-flowing-water'));
+  assert.ok(state.discoveredNoteIds.includes('note-transmission'));
+  assert.ok(state.discoveredNoteIds.includes('note-hand-at-limit'));
+  assert.equal(isKeyNotebookComplete(state, DEFAULT_CONFIG, 0), true);
+  // 此时科技树和终局科技都还没完成，关键札记已经可以集齐
+  assert.equal(state.researchedIds.includes('model-inference'), false);
+  assert.equal(state.stage, 0);
+
+  // 继续把科技树点满：仍然不会自动推进时代
+  for (const id of mainline) {
+    if (!state.researchedIds.includes(id)) researchTech(state, id);
+  }
+  assert.equal(state.researchedIds.includes('model-inference'), true);
+  assert.equal(state.stage, 0);
+
+  // 所有事件的札记 id 和触发目标都存在于配置里
+  const noteIds = new Set(DEFAULT_CONFIG.discoveryNotes.map((note) => note.id));
+  const techIds = new Set(DEFAULT_CONFIG.technologies.map((tech) => tech.id));
+  const itemIds = new Set(DEFAULT_CONFIG.shopItems.map((item) => item.id));
+  for (const event of DEFAULT_CONFIG.discoveryEvents) {
+    assert.ok(event.id && event.trigger, '事件需要 id 和 trigger');
+    for (const noteId of event.notes) assert.ok(noteIds.has(noteId), `事件 ${event.id} 引用了不存在的札记 ${noteId}`);
+    if (event.trigger.type === 'research') assert.ok(techIds.has(event.trigger.techId), `事件 ${event.id} 科技不存在`);
+    if (event.trigger.type === 'purchase') assert.ok(itemIds.has(event.trigger.itemId), `事件 ${event.id} 商品不存在`);
+  }
+  // 关键札记都至少由某个事件产出
+  const granted = new Set(DEFAULT_CONFIG.discoveryEvents.flatMap((event) => event.notes));
+  for (const note of DEFAULT_CONFIG.discoveryNotes.filter((entry) => entry.key)) {
+    assert.ok(granted.has(note.id), `关键札记 ${note.id} 没有触发来源`);
+  }
 });
 
 

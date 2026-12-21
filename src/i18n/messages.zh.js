@@ -375,7 +375,7 @@ export const MESSAGES_ZH = {
     '旧的教育方式（{names}）过时了：教育等级 {before} → 0，E 回到 {after}，升级社会组织后改用新的教育方式',
   'work.detailExpiredNoEdu': '旧的教育方式（{names}）过时了，升级社会组织后改用新的教育方式',
   'work.detailEduDrop': '新方法要重新学，E 教育利用率 {before} → {after}',
-  'work.detailStageDone': '第零阶段完成，下一时代待扩展。',
+  'work.detailStageDone': '第零阶段主线科技全部完成，下一时代的研究方向需要串联关键札记后才会开启。',
   'work.detailSep': '；',
 
   'stage.labelDone': '{stage}已完成 · {nextLabel}：{nextName}',

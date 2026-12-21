@@ -252,7 +252,8 @@ class Player {
 
   run() {
     const decisionEvery = Math.max(1, Math.round((this.profile.decisionInterval || DT) / DT));
-    while (this.t < MAX_TIME && this.state.stage < 1) {
+    // #8 起科技树点满不代表进入下一时代，这里先跑到主线科技全部完成再汇总进度
+    while (this.t < MAX_TIME && this.nextMain()) {
       if (this.step % decisionEvery === 0) {
         this.setRatio(this.ratioForProfile());
         this.setSpeed(this.speedForProfile());
@@ -278,13 +279,23 @@ class Player {
   report() {
     const s = this.state;
     const f = E.computeFactors(s, this.cfg);
-    const cap = E.computeCapacity(s, this.cfg);
+    const rates = E.computeRates(s, this.cfg);
+    const mainTotal = this.cfg.technologies.filter((tech) => tech.kind === 'main').length;
+    const mainDone = this.cfg.technologies.filter(
+      (tech) => tech.kind === 'main' && s.researchedIds.includes(tech.id),
+    ).length;
     const sidesDone = this.cfg.technologies.filter(
       (tech) => tech.kind === 'side' && s.researchedIds.includes(tech.id),
     ).length;
+    const notes = E.getNotebookProgress(s, this.cfg, { era: 0 });
+    const keyNotes = (this.cfg.discoveryNotes || [])
+      .filter((note) => note.era === 0 && note.key)
+      .map((note) => ({ id: note.id, found: s.discoveredNoteIds.includes(note.id) }));
     return {
       name: this.profile.name,
-      finished: s.stage >= 1,
+      finished: mainDone === mainTotal,
+      mainDone,
+      mainTotal,
       wallTime: this.t,
       gameTime: this.gameTime,
       tierTimes: this.log.tiers,
@@ -295,7 +306,19 @@ class Player {
       P: f.P,
       E: f.E,
       B: f.B,
-      tps: f.tps,
+      baseTps: f.tps,
+      tps: rates.effectiveTps,
+      burden: rates.computeBurden,
+      price: rates.price,
+      modelId: rates.model?.id,
+      modelName: rates.model?.name,
+      contractIds: s.triggeredContractIds.slice(),
+      notesFound: notes.found,
+      notesTotal: notes.total,
+      keyFound: notes.keyFound,
+      keyTotal: notes.keyTotal,
+      keyComplete: notes.keyComplete,
+      keyNotes,
       tokens: s.tokens,
       cash: s.cash,
       eduLevel: s.educationLevel,
@@ -368,7 +391,7 @@ for (const profile of PROFILES) {
     results.push(result);
     console.log(`\n=== ${result.name} ===`);
     if (!result.finished) {
-      console.log(`  未在 ${MAX_TIME / 60} 分钟内完成主线（当前第 ${result.tier} 层）`);
+      console.log(`  未在 ${MAX_TIME / 60} 分钟内完成主线（当前第 ${result.tier} 层，主线 ${result.mainDone}/${result.mainTotal}）`);
     } else {
       console.log(`  完成：真实 ${fmtTime(result.wallTime)}，等效 1× ${fmtTime(result.gameTime)}`);
     }
@@ -378,7 +401,13 @@ for (const profile of PROFILES) {
         .join('  ')}`,
     );
     console.log(
-      `  最终：N ${result.N} · P ${result.P.toFixed(1)} · E ${result.E.toFixed(3)} · B ${result.B.toFixed(2)} · TPS ${fmtNum(result.tps)} · 教育 ${result.eduLevel} 级`,
+      `  进度：主线 ${result.mainDone}/${result.mainTotal} · 札记 ${result.notesFound}/${result.notesTotal} · 关键札记 ${result.keyFound}/${result.keyTotal}${result.keyComplete ? '（齐）' : ''} · 合同 ${result.contractIds.length ? result.contractIds.join(',') : '无'}`,
+    );
+    console.log(
+      `  关键札记：${result.keyNotes.map((note) => `${note.found ? '✓' : '✗'} ${note.id}`).join('  ')}`,
+    );
+    console.log(
+      `  最终：N ${result.N} · P ${result.P.toFixed(1)} · E ${result.E.toFixed(3)} · B ${result.B.toFixed(2)} · 模型 ${result.modelName}（负担 ÷${result.burden}，单价 ${result.price}）· 有效 TPS ${fmtNum(result.tps)}（基础 ${fmtNum(result.baseTps)}）· 教育 ${result.eduLevel} 级`,
     );
     console.log(
       `  余额：Token ${fmtNum(result.tokens)} · 现金 ${fmtNum(result.cash)} · 支线 ${result.sidesDone}/14 · 购买 ${result.buys} 次`,

@@ -384,7 +384,8 @@ export const MESSAGES_EN = {
   'work.detailExpiredNoEdu':
     'The old teaching method ({names}) expired; upgrade your social tier for a new teaching method',
   'work.detailEduDrop': 'The new method must be learned again: E education utilization {before} → {after}',
-  'work.detailStageDone': 'Stage 0 complete. Next era: to be expanded.',
+  'work.detailStageDone':
+    'Stage 0 mainline tech is complete; research into the next era opens once the key notes are connected.',
   'work.detailSep': '; ',
 
   'stage.labelDone': '{stage} complete · {nextLabel}: {nextName}',
