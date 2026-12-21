@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { DEFAULT_CONFIG } from '../src/content/index.js';
-import { createInitialState, claimFirstHands, serializeState, tick, computeFactors } from '../src/js/engine.js';
+import { createInitialState, claimFirstHands, serializeState, tick, computeFactors, evaluateEvents } from '../src/js/engine.js';
 import {
   LIBRARY_KEY,
   LEGACY_KEY,
@@ -108,6 +108,7 @@ test('草稿本：序列化往返与脏数据清洗', () => {
   s.tokens = 12;
   s.cash = 7;
   s.socialTier = 2;
+  evaluateEvents(s, DEFAULT_CONFIG);
   addSave(lib, DEFAULT_CONFIG, 200);
   lib.activeId = 'd2';
   renameSave(lib, 'd2', '第二页');

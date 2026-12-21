@@ -20,6 +20,41 @@ export const DISCOVERY_NOTES = [
     text: '火塘里的柴添了一根，影子在墙上摇晃，大家手里的活也跟着亮了一截。',
   },
   {
+    id: 'note-repeated-addition',
+    era: 0,
+    key: false,
+    title: '重复的加法',
+    text: '同一个数加了一遍又一遍，账目越写越长。要是有什么东西能替人重复这一下，大约能省下不少灯油。',
+  },
+  {
+    id: 'note-oral-teaching',
+    era: 0,
+    key: false,
+    title: '反复的口传',
+    text: '同样的一句口诀，师傅一天要念上百遍。听得多了，连墙角的风声都像在跟着背。',
+  },
+  {
+    id: 'note-lever',
+    era: 0,
+    key: true,
+    title: '杠杆与支点',
+    text: '一根木棍垫在石头下，轻轻一压，就撬起了比人还重的石磨。力气不一定非要来自手臂。',
+  },
+  {
+    id: 'note-flowing-water',
+    era: 0,
+    key: true,
+    title: '水流与转轮',
+    text: '水沿着斜坡流下，岸边的轮子一刻也不停地转着。没有人去推，它却始终在转。',
+  },
+  {
+    id: 'note-transmission',
+    era: 0,
+    key: true,
+    title: '转动的传递',
+    text: '两块磨盘紧挨着，一块转起来，另一块也跟着转。齿和齿咬在一起，动静就传了过去。',
+  },
+  {
     id: 'note-hand-at-limit',
     era: 0,
     key: true,
@@ -40,8 +75,33 @@ export const DISCOVERY_EVENTS = [
     notes: ['note-fire-pit'],
   },
   {
+    id: 'event-repeated-addition',
+    trigger: { type: 'research', techId: 'multiplication' },
+    notes: ['note-repeated-addition'],
+  },
+  {
+    id: 'event-oral-teaching',
+    trigger: { type: 'purchase', itemId: 'oral-teaching', count: 1 },
+    notes: ['note-oral-teaching'],
+  },
+  {
+    id: 'event-lever',
+    trigger: { type: 'tier', tier: 2 },
+    notes: ['note-lever'],
+  },
+  {
+    id: 'event-flowing-water',
+    trigger: { type: 'research', techId: 'division' },
+    notes: ['note-flowing-water'],
+  },
+  {
+    id: 'event-transmission',
+    trigger: { type: 'research', techId: 'systems' },
+    notes: ['note-transmission'],
+  },
+  {
     id: 'event-hand-at-limit',
-    trigger: { type: 'research', techId: 'model-inference' },
+    trigger: { type: 'research', techId: 'matrix-multiplication' },
     notes: ['note-hand-at-limit'],
   },
 ];
