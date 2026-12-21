@@ -56,7 +56,7 @@ jobs:
           test -f site/dev/index.html
           test -f site/dev/version.json
       - name: Verify combined Pages site
-        run: node stable/scripts/verify-dist.mjs site
+        run: node preview/scripts/verify-dist.mjs site
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
