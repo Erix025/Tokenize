@@ -2429,7 +2429,10 @@ async function checkVersion() {
 
 updateChipEl.addEventListener('click', () => {
   saveState();
-  location.reload();
+  // 带新的查询参数打开页面，确保拿到新的 index.html 和带版本号的脚本 / 样式
+  const url = new URL(location.href);
+  url.searchParams.set('_v', String(Date.now()));
+  location.href = url.toString();
 });
 
 // ---------- 事件绑定 ----------
