@@ -1971,3 +1971,34 @@ test('Stage 1 机械时代：1D 动力解锁受层级限制，完整主线能走
   assert.equal(cfg.shopItems.find((item) => item.id === 'water-wheel').effect.power, 4000000);
   assert.equal(cfg.power.unlockTechIds.includes('central-drive'), true);
 });
+
+
+test('长时间运行：高倍速与动力受限下连续 tick 数值稳定，存档往返一致', () => {
+  const cfg = DEFAULT_CONFIG;
+  const state = started({ tokens: 1e9, cash: 1e9 });
+  state.stage = 1;
+  state.socialTier = 9;
+  state.baseProductivity = 5000;
+  state.researchedIds = [
+    ...state.researchedIds,
+    'lever-mechanics', 'gear-teeth', 'transmission-shaft', 'belt-drive',
+    'mechanical-digits', 'carry-mechanism', 'precision-manufacturing', 'hand-cranked-adder',
+    'reversible-crank', 'cranked-subtractor', 'cranked-four-ops', 'cranked-multiplier', 'cranked-line',
+    'standardized-parts', 'gear-cutting-mill', 'interchangeable-parts', 'clockwork-governor', 'precision-line',
+    'animal-treadmill', 'wind-sail', 'central-drive',
+  ];
+  state.purchasedCounts['animal-drive'] = 1;
+  state.activeModelId = 'model-0.6b';
+  Object.assign(state, sanitizeState(state, cfg));
+  assert.equal(setSpeed(state, 10, cfg).ok, true);
+  for (let i = 0; i < 1200; i += 1) tick(state, 1, cfg);
+  for (const key of ['tokens', 'cash', 'totalTokens', 'totalCash', 'educationLevel', 'workers', 'ratedPower']) {
+    assert.ok(Number.isFinite(state[key]) && state[key] >= 0, `${key} 在长时间运行后应保持有限非负: ${state[key]}`);
+  }
+  const rates = computeRates(state, cfg);
+  for (const key of ['baseTps', 'actualCompute', 'effectiveTps', 'incomeRate', 'keepRate']) {
+    assert.ok(Number.isFinite(rates[key]) && rates[key] >= 0, `${key} 应有限非负`);
+  }
+  const restored = sanitizeState(JSON.parse(JSON.stringify(state)), cfg);
+  assert.deepEqual(restored, state);
+});

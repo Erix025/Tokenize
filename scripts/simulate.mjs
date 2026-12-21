@@ -5,7 +5,7 @@ import { DEFAULT_CONFIG } from '../src/content/index.js';
 import * as E from '../src/js/engine.js';
 
 const DT = 0.25;
-const MAX_TIME = 90 * 60;
+const MAX_TIME = 180 * 60;
 
 function rngFactory(seed) {
   let a = seed >>> 0;

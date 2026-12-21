@@ -11,7 +11,7 @@
 ```sh
 npm run build     # src/ → dist/
 npm run serve     # http://127.0.0.1:4173/
-npm test          # 31 项单元测试
+npm test          # 单元测试
 npm run simulate  # 五种玩法的自动通关模拟 + 随机压力测试
 ```
 
