@@ -11,6 +11,8 @@ import {
   STAGES,
   FACTOR_INFO,
   DISCOVERY_NOTES,
+  MODELS,
+  CONTRACTS,
   localizedConfig,
   CONTENT_LANGUAGES,
 } from '../src/content/index.js';
@@ -143,6 +145,19 @@ test('英文内容覆盖层：每个内容条目和文本字段都有英文，�
     assert.ok(note.title?.trim() && note.text?.trim(), `札记 ${note.id} 缺少中文 title/text`);
     const en = EN_CONTENT.discoveryNotes?.[note.id];
     assert.ok(en?.title?.trim() && en?.text?.trim(), `札记 ${note.id} 缺少英文 title/text`);
+  }
+
+  // 模型与合同
+  assert.deepEqual(Object.keys(EN_CONTENT.models || {}).sort(), MODELS.map((m) => m.id).sort());
+  for (const model of MODELS) {
+    assert.ok(model.name?.trim(), `模型 ${model.id} 缺少中文 name`);
+    assert.ok(EN_CONTENT.models?.[model.id]?.name?.trim(), `模型 ${model.id} 缺少英文 name`);
+  }
+  assert.deepEqual(Object.keys(EN_CONTENT.contracts || {}).sort(), CONTRACTS.map((c) => c.id).sort());
+  for (const contract of CONTRACTS) {
+    assert.ok(contract.title?.trim() && contract.text?.trim(), `合同 ${contract.id} 缺少中文 title/text`);
+    const en = EN_CONTENT.contracts?.[contract.id];
+    assert.ok(en?.title?.trim() && en?.text?.trim(), `合同 ${contract.id} 缺少英文 title/text`);
   }
 
   // 能力因子

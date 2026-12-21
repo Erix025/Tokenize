@@ -61,6 +61,11 @@
               <span class="factor-val" data-val="B">1.00</span>
               <span class="factor-pop" data-pop="B" aria-hidden="true"></span>
             </span>
+            <span class="op">÷</span>
+            <span class="factor factor-model">
+              <span class="factor-sym">M</span>
+              <span class="factor-val" id="model-burden-val">1.00</span>
+            </span>
             <span class="op op-eq-result">=</span>
             <span class="tps-result">
               <span class="tps-big" id="tps-big">0.00</span>
@@ -72,6 +77,7 @@
             <span class="legend-factor"><b class="sym sym-p">P</b> <span data-i18n="formula.legendP">单人理论产能</span></span>
             <span class="legend-factor"><b class="sym sym-e">E</b> <span data-i18n="formula.legendE">教育利用率</span></span>
             <span class="legend-factor"><b class="sym sym-b">B</b> <span data-i18n="formula.legendB">组织增益</span></span>
+            <span class="legend-factor"><b class="sym sym-m">M</b> <span data-i18n="formula.legendM">模型负担</span></span>
             <span class="legend-cap" id="nmx-note">Nmax = min(层级上限 4, 工位 1) = 1</span>
           </div>
         </div>
@@ -132,6 +138,11 @@
         </div>
 
         <div class="ticker-strip" aria-label="状态栏" data-i18n-attr="aria-label:ticker.aria">
+          <div class="ticker-item ticker-model">
+            <span data-i18n="model.label">当前模型</span>
+            <b id="model-name">试运行模型</b>
+            <span class="model-meta" id="model-meta"></span>
+          </div>
           <div class="ticker-item ticker-speed">
             <span data-i18n="ticker.speed">时间流速</span>
             <div class="speed-buttons" id="speed-buttons" role="group" aria-label="倍速" data-i18n-attr="aria-label:ticker.speedAria"></div>
@@ -142,7 +153,7 @@
         <div class="mini-core" id="mini-core" aria-label="精简核心数据" data-i18n-attr="aria-label:mini.aria">
           <div class="mini-row">
             <span class="mini-formula">
-              <span class="mf-eq">TPS</span> = <b data-mini="n">0</b> × <b data-mini="p">1.00</b> × <b data-mini="e">0.50</b> × <b data-mini="b">1.00</b> = <b class="mf-tps" data-mini="tps">0.00</b><span data-i18n="unit.perSec">/秒</span>
+              <span class="mf-eq">TPS</span> = <b data-mini="n">0</b> × <b data-mini="p">1.00</b> × <b data-mini="e">0.50</b> × <b data-mini="b">1.00</b> ÷ <b data-mini="m">1.00</b> = <b class="mf-tps" data-mini="tps">0.00</b><span data-i18n="unit.perSec">/秒</span>
             </span>
             <span class="mini-nmax">Nmax <b data-mini="nmax">1</b></span>
           </div>
@@ -325,6 +336,23 @@
       <div class="work-body" id="discovery-body"></div>
       <div class="work-actions">
         <button type="button" class="pencil-btn" id="discovery-ok" data-i18n="work.ok">知道了</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 外星合同弹窗 -->
+  <div class="modal-layer" id="contract-layer" hidden>
+    <div class="modal-note work-note" role="dialog" aria-modal="true" aria-labelledby="contract-title">
+      <header class="work-head">
+        <div class="work-head-text">
+          <p class="work-kicker" data-i18n="contract.kicker">外星合同</p>
+          <h3 id="contract-title" data-i18n="contract.title">合同通知</h3>
+        </div>
+        <button type="button" class="mini-btn" id="contract-close" aria-label="关闭" data-i18n-attr="aria-label:work.close">✕</button>
+      </header>
+      <div class="work-body" id="contract-body"></div>
+      <div class="work-actions">
+        <button type="button" class="pencil-btn" id="contract-ok" data-i18n="contract.ack">收到</button>
       </div>
     </div>
   </div>

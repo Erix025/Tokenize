@@ -144,10 +144,13 @@ for (const key of FACTOR_KEYS) {
   factorPopEls[key] = $(`[data-pop="${key}"]`);
 }
 const tpsBigEl = $('#tps-big');
+const modelBurdenValEl = $('#model-burden-val');
+const modelNameEl = $('#model-name');
+const modelMetaEl = $('#model-meta');
 const nmxNoteEl = $('#nmx-note');
 const flowTpsEl = $('#flow-tps');
 const miniEls = {};
-for (const key of ['n', 'p', 'e', 'b', 'tps', 'nmax', 'tokens', 'cash', 'keep', 'income']) {
+for (const key of ['n', 'p', 'e', 'b', 'm', 'tps', 'nmax', 'tokens', 'cash', 'keep', 'income']) {
   miniEls[key] = $(`[data-mini="${key}"]`);
 }
 
@@ -210,6 +213,10 @@ const discoveryLayer = $('#discovery-layer');
 const discoveryBodyEl = $('#discovery-body');
 const discoveryCloseBtn = $('#discovery-close');
 const discoveryOkBtn = $('#discovery-ok');
+const contractLayer = $('#contract-layer');
+const contractBodyEl = $('#contract-body');
+const contractCloseBtn = $('#contract-close');
+const contractOkBtn = $('#contract-ok');
 let showGoneShop = false;
 
 // ---------- 视图切换（桌面右侧展开 / 手机 tab） ----------
@@ -904,6 +911,7 @@ function renderScratchpadPanel(force = false) {
   }
 
   const f = computeFactors(state, cfg);
+  const rates = computeRates(state, cfg);
   const per = f.P * f.E * f.B;
   const set = (selector, text) => setText(scratchPanelEl.querySelector(selector), text);
   set('[data-sp="p"]', formatFactor('P', f.P, LANG));
@@ -915,7 +923,9 @@ function renderScratchpadPanel(force = false) {
     t('scratch.perNote', {
       p: formatFactor('P', f.P, LANG),
       n: f.N,
-      tps: formatTps(f.tps, LANG),
+      base: formatTps(f.tps, LANG),
+      burden: formatFactor('M', rates.computeBurden, LANG),
+      tps: formatTps(rates.effectiveTps, LANG),
     }),
   );
 }
@@ -1031,6 +1041,7 @@ function saveSummary(entry) {
     };
   }
   const factors = computeFactors(st, cfg);
+  const rates = computeRates(st, cfg);
   const mainTotal = cfg.technologies.filter((tech) => tech.kind === 'main').length;
   const mainDone = cfg.technologies.filter((tech) => tech.kind === 'main' && st.researchedIds.includes(tech.id)).length;
   const where = st.stage >= 1 ? t('save.summaryStageDone') : `${cap.tier.id} ${cap.tier.name}`;
@@ -1040,7 +1051,7 @@ function saveSummary(entry) {
     total: mainTotal,
     n: factors.N,
     nmax: cap.nmax,
-    tps: formatTps(factors.tps, LANG),
+    tps: formatTps(rates.effectiveTps, LANG),
   });
   const sub = `P ${formatFactor('P', factors.P, LANG)} · E ${formatFactor('E', factors.E, LANG)} · B ${formatFactor('B', factors.B, LANG)}`;
   return { line, sub };
@@ -1359,13 +1370,26 @@ function renderHud() {
   const rates = computeRates(state, cfg);
 
   for (const key of FACTOR_KEYS) setText(factorValEls[key], formatFactor(key, factors[key], LANG));
-  setText(tpsBigEl, formatTps(factors.tps, LANG));
-  setText(flowTpsEl, formatTps(factors.tps, LANG));
+  setText(modelBurdenValEl, formatFactor('M', rates.computeBurden, LANG));
+  setText(tpsBigEl, formatTps(rates.effectiveTps, LANG));
+  setText(flowTpsEl, formatTps(rates.effectiveTps, LANG));
   setText(miniEls.n, formatFactor('N', factors.N, LANG));
   setText(miniEls.p, formatFactor('P', factors.P, LANG));
   setText(miniEls.e, formatFactor('E', factors.E, LANG));
   setText(miniEls.b, formatFactor('B', factors.B, LANG));
-  setText(miniEls.tps, formatTps(factors.tps, LANG));
+  setText(miniEls.m, formatFactor('M', rates.computeBurden, LANG));
+  setText(miniEls.tps, formatTps(rates.effectiveTps, LANG));
+  if (rates.model) {
+    setText(modelNameEl, rates.model.name);
+    modelNameEl.title = rates.model.params || '';
+    setText(
+      modelMetaEl,
+      t('model.meta', {
+        burden: rates.model.computeBurden,
+        price: formatAmount(rates.model.tokenPrice, LANG),
+      }),
+    );
+  }
   const perSec = t('unit.perSec');
 
   setText(tokensValEl, formatAmount(state.tokens, LANG));
@@ -1869,6 +1893,44 @@ function closeDiscoveryModal() {
   discoveryLayer.hidden = true;
 }
 
+function openContractModal(records) {
+  const valid = (records || []).filter((record) => record && record.contract);
+  if (!valid.length) return;
+  contractBodyEl.textContent = '';
+  for (const record of valid) {
+    const card = make('article', 'contract-card');
+    card.append(make('h4', 'contract-card-title', record.contract.title));
+    card.append(make('p', 'contract-card-text', record.contract.text));
+    if (record.model) {
+      card.append(
+        make(
+          'p',
+          'contract-card-model',
+          t('contract.modelInfo', {
+            name: record.model.name,
+            params: record.model.params || '',
+            burden: record.model.computeBurden,
+            price: formatAmount(record.model.tokenPrice, LANG),
+          }),
+        ),
+      );
+    }
+    contractBodyEl.append(card);
+  }
+  contractLayer.hidden = false;
+  contractOkBtn.focus();
+}
+
+function closeContractModal() {
+  if (contractLayer.hidden) return;
+  contractLayer.hidden = true;
+}
+
+function showContractFeedback(contracts) {
+  if (!Array.isArray(contracts) || contracts.length === 0) return;
+  openContractModal(contracts);
+}
+
 // 有工作内容弹窗时把新札记嵌进弹窗正文；否则单独弹出发现札记弹窗。
 function showDiscoveryFeedback(noteIds, container = null) {
   const notes = discoveredNotes(noteIds);
@@ -1978,6 +2040,7 @@ function resetUiForStateChange() {
   closeScratchpad();
   closeWorkModal();
   closeDiscoveryModal();
+  closeContractModal();
   lastScratchKey = '';
   renderedPersons = -1;
   lastBench = { n: -1, nmax: -1 };
@@ -2107,6 +2170,7 @@ function doClaim() {
   showToast(t('toast.claimed'), 'ok');
   saveState('claim');
   showDiscoveryFeedback(result.newNotes);
+  showContractFeedback(result.newContracts);
 }
 
 function doResearch(techId, card) {
@@ -2126,6 +2190,7 @@ function doResearch(techId, card) {
     showToast(t('toast.researched', { name: result.tech.name }), 'ok');
     showDiscoveryFeedback(result.newNotes);
   }
+  showContractFeedback(result.newContracts);
   if (result.stageCompleted) {
     if (narrowQuery.matches) setView('bench');
     setTimeout(() => stageCompleteEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 250);
@@ -2147,6 +2212,7 @@ function doBuy(itemId, card) {
   else showToast(t('toast.bought', { name: result.item.name }), 'ok');
   saveState(`buy:${result.item.id}`);
   showDiscoveryFeedback(result.newNotes);
+  showContractFeedback(result.newContracts);
 }
 
 function doUpgradeTier() {
@@ -2159,6 +2225,7 @@ function doUpgradeTier() {
   renderAll();
   saveState(`tier:${result.tier.tier}`);
   openTierModal(result.tier, result.newNotes);
+  showContractFeedback(result.newContracts);
 }
 
 function applySaleRatio(ratio, announce = false, event = null) {
@@ -2383,10 +2450,16 @@ discoveryOkBtn.addEventListener('click', closeDiscoveryModal);
 discoveryLayer.addEventListener('click', (event) => {
   if (event.target === discoveryLayer) closeDiscoveryModal();
 });
+contractCloseBtn.addEventListener('click', closeContractModal);
+contractOkBtn.addEventListener('click', closeContractModal);
+contractLayer.addEventListener('click', (event) => {
+  if (event.target === contractLayer) closeContractModal();
+});
 
 document.addEventListener('keydown', (event) => {
   if (event.key !== 'Escape') return;
-  if (!discoveryLayer.hidden) closeDiscoveryModal();
+  if (!contractLayer.hidden) closeContractModal();
+  else if (!discoveryLayer.hidden) closeDiscoveryModal();
   else if (!workLayer.hidden) closeWorkModal();
   else if (!helpLayer.hidden) closeHelpModal();
   else if (!resetLayer.hidden) closeConfirm();

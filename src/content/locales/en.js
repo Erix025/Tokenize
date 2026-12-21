@@ -69,6 +69,18 @@ export const EN_CONTENT = {
     },
   },
 
+  models: {
+    'model-trial': { name: 'Trial Run Model' },
+    'model-0.6b': { name: '0.6B Model' },
+  },
+
+  contracts: {
+    'contract-trial': {
+      title: 'Trial Acceptance Notice',
+      text: 'Trial run accepted. Formal 0.6B model weights have been delivered. Continue meeting the TPS requirement for inference delivery.',
+    },
+  },
+
   factorInfo: {
     N: { name: 'Hands', desc: 'Calculators actually at work' },
     Nmax: { name: 'Worker cap', desc: 'Maximum people allowed by the current social tier and workspaces' },
