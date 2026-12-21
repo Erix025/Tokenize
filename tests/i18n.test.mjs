@@ -109,6 +109,9 @@ test('界面文案：HTML 与脚本里引用的 key 都存在', async () => {
       for (const keyMatch of match[1].matchAll(/'([a-zA-Z][\w]*(?:\.[\w]+)+)'/g)) used.add(keyMatch[1]);
     }
   }
+  // 公式树节点用 key 字段描述标签，同样需要检查中英文文案齐全
+  const formulaTreeSource = await readFile(new URL('../src/js/formula-tree.js', import.meta.url), 'utf8');
+  for (const match of formulaTreeSource.matchAll(/'(formulaTree\.[A-Za-z]+)'/g)) used.add(match[1]);
 
   assert.ok(used.size > 100, '应扫描到足够的界面文案 key');
   for (const key of used) {

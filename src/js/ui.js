@@ -45,6 +45,7 @@ import {
 } from './saves.js';
 import { formatAmount, formatFactor, formatDelta, formatTps } from './format.js';
 import { renderScratchpad, renderTierScene } from './scratchpad.js';
+import { buildFormulaTree } from './formula-tree.js';
 
 const LANG = detectLang();
 const cfg = localizedConfig(LANG);
@@ -150,6 +151,8 @@ const modelNameEl = $('#model-name');
 const modelMetaEl = $('#model-meta');
 const nmxNoteEl = $('#nmx-note');
 const powerNoteEl = $('#power-note');
+const formulaTreeEl = $('#formula-tree');
+const formulaTreeToggleEl = $('#formula-tree-toggle');
 const flowTpsEl = $('#flow-tps');
 const miniEls = {};
 for (const key of ['n', 'p', 'e', 'b', 'm', 'tps', 'nmax', 'tokens', 'cash', 'keep', 'income']) {
@@ -1833,7 +1836,87 @@ function renderJourney() {
   }
 }
 
+// ---------- 可折叠数值公式树 ----------
+
+let formulaTreeOpen = false;
+const formulaTreeExpanded = new Set();
+
+function formatTreeNodeValue(node) {
+  switch (node.format) {
+    case 'tps':
+      return formatTps(node.value, LANG);
+    case 'amount':
+      return formatAmount(node.value, LANG);
+    case 'percent':
+      return `${Math.round(node.value * 100)}%`;
+    case 'number':
+      return String(Math.round(node.value));
+    case 'factor':
+      return formatFactor('P', node.value, LANG);
+    default:
+      return formatAmount(node.value, LANG);
+  }
+}
+
+function renderFormulaTreeNode(node, path = '') {
+  const key = path ? `${path}.${node.id}` : node.id;
+  const hasChildren = Array.isArray(node.children) && node.children.length > 0;
+  const expanded = formulaTreeExpanded.has(key);
+  const label = t(node.labelKey, node.detailParams);
+  const wrap = make('div', `ft-node${node.isBottleneck ? ' is-bottleneck' : ''}`);
+  wrap.dataset.nodeId = key;
+
+  const row = make('div', 'ft-row');
+  if (hasChildren) {
+    const btn = make('button', 'ft-toggle', expanded ? '▾' : '▸');
+    btn.type = 'button';
+    btn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+    btn.setAttribute('aria-controls', `ft-children-${key.replace(/\./g, '-')}`);
+    btn.setAttribute('aria-label', t('formulaTree.toggleAria', { label }));
+    btn.addEventListener('click', () => {
+      if (formulaTreeExpanded.has(key)) formulaTreeExpanded.delete(key);
+      else formulaTreeExpanded.add(key);
+      renderFormulaTree();
+    });
+    row.append(btn);
+  } else {
+    row.append(make('span', 'ft-spacer', ''));
+  }
+  row.append(make('span', 'ft-label', label));
+  if (hasChildren) {
+    const opText = node.op === 'min' ? 'min' : node.op === 'div' ? '÷' : node.op === 'mul' ? '×' : '=';
+    row.append(make('span', 'ft-op', opText));
+  }
+  if (node.isBottleneck) row.append(make('span', 'ft-bottleneck-badge', t('formulaTree.bottleneckBadge')));
+  row.append(make('span', 'ft-value', formatTreeNodeValue(node)));
+  wrap.append(row);
+  if (node.hintKey) wrap.append(make('p', 'ft-hint', t(node.hintKey)));
+  if (hasChildren) {
+    const childrenWrap = make('div', 'ft-children');
+    childrenWrap.id = `ft-children-${key.replace(/\./g, '-')}`;
+    childrenWrap.hidden = !expanded;
+    childrenWrap.dataset.op = node.op || 'mul';
+    for (const child of node.children) childrenWrap.append(renderFormulaTreeNode(child, key));
+    wrap.append(childrenWrap);
+  }
+  return wrap;
+}
+
+function renderFormulaTree() {
+  if (!formulaTreeEl || !formulaTreeToggleEl) return;
+  formulaTreeEl.hidden = !formulaTreeOpen;
+  formulaTreeToggleEl.setAttribute('aria-expanded', formulaTreeOpen ? 'true' : 'false');
+  setText(formulaTreeToggleEl, t(formulaTreeOpen ? 'formulaTree.hide' : 'formulaTree.show'));
+  if (!formulaTreeOpen) return;
+  const tree = buildFormulaTree(state, cfg);
+  formulaTreeEl.textContent = '';
+  const roots = make('div', 'ft-roots');
+  for (const root of tree.roots) roots.append(renderFormulaTreeNode(root));
+  formulaTreeEl.append(roots);
+}
+
 function renderCards() {
+  renderFormulaTree();
   renderResearchMeta();
   for (const entry of techEls.values()) renderTechCard(entry);
 
@@ -2489,6 +2572,11 @@ function switchLanguage() {
   url.searchParams.set('lang', next);
   location.href = url.toString();
 }
+
+formulaTreeToggleEl.addEventListener('click', () => {
+  formulaTreeOpen = !formulaTreeOpen;
+  renderFormulaTree();
+});
 
 langBtn.addEventListener('click', switchLanguage);
 if (claimLangBtn) claimLangBtn.addEventListener('click', switchLanguage);
