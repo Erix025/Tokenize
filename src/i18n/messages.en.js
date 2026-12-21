@@ -96,6 +96,8 @@ export const MESSAGES_EN = {
   'notebook.mark': 'N',
   'notebook.title': 'Notebook',
   'notebook.newSave': '+ New draft',
+  'notebook.import': 'Import notebook',
+  'notebook.export': 'Export notebook',
   'notebook.reset': 'Clear this draft',
   'notebook.localStatus': 'Local save: stored automatically in this browser',
   'notebook.localStatusSaved': 'Local save: auto-saved {time}',
@@ -155,6 +157,7 @@ export const MESSAGES_EN = {
         <section>
           <h3>Local saves</h3>
           <p>Each page in the notebook is an independent save: create, switch, rename, delete or clear them. Progress is saved automatically in this browser’s local storage and survives a refresh; clearing site data or switching browsers loses it.</p>
+          <p>You can export the notebook as a JSON file and import it again: every imported page is appended as a new draft without overwriting existing progress, and corrupt or incompatible files show a clear message.</p>
           <p>The community edition has no cloud sync; add your own in a fork if you want cloud saves. All Tokens are simulated locally — no real model or API is connected.</p>
         </section>
         <section>
@@ -299,6 +302,16 @@ export const MESSAGES_EN = {
   'toast.created': 'Created “{name}”',
   'toast.deleted': 'Deleted “{name}”',
   'toast.reset': 'Current draft cleared',
+  'toast.exported': 'Notebook exported',
+  'toast.imported': 'Imported {count} draft(s)',
+  'import.error.invalidJson': 'Import failed: the file is not valid JSON',
+  'import.error.unsupportedFormat': 'Import failed: this is not a Tokenize notebook file',
+  'import.error.unsupportedVersion': 'Import failed: the save is from a newer version and cannot be read',
+  'import.error.empty': 'Import failed: the file contains no drafts',
+  'import.error.noValidSaves': 'Import failed: no readable draft data found',
+  'import.error.invalidFormat': 'Import failed: the notebook file is incomplete',
+  'import.error.read': 'Could not read the file, please try again',
+  'import.error.unknown': 'Import failed',
 
   'confirm.deleteTitle': 'Delete “{name}”?',
   'confirm.deleteLastDesc':

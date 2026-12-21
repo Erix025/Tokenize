@@ -38,6 +38,8 @@ import {
   addSave,
   removeSave,
   renameSave,
+  exportLibrary,
+  importLibrary,
 } from './saves.js';
 import { formatAmount, formatFactor, formatDelta, formatTps } from './format.js';
 import { renderScratchpad, renderTierScene } from './scratchpad.js';
@@ -186,6 +188,9 @@ const journeyBodyEl = $('#journey-body');
 const shopEmptyEl = $('#shop-empty');
 const shopHistoryEl = $('#shop-history');
 const shopHistoryToggleEl = $('#shop-history-toggle');
+const exportBtn = $('#export-btn');
+const importBtn = $('#import-btn');
+const importFileEl = $('#import-file');
 const helpBtn = $('#help-btn');
 const langBtn = $('#lang-btn');
 const claimLangBtn = $('#claim-lang-btn');
@@ -1181,6 +1186,52 @@ function askDeleteSave(id) {
   });
 }
 
+const IMPORT_ERROR_KEYS = {
+  'invalid-json': 'import.error.invalidJson',
+  'unsupported-format': 'import.error.unsupportedFormat',
+  'unsupported-version': 'import.error.unsupportedVersion',
+  empty: 'import.error.empty',
+  'no-valid-saves': 'import.error.noValidSaves',
+  'invalid-format': 'import.error.invalidFormat',
+};
+
+function exportNotebook() {
+  flushActiveSave();
+  const raw = exportLibrary(library, Date.now());
+  const blob = new Blob([raw], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const d = new Date();
+  const stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `tokenize-notebook-${stamp}.json`;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 0);
+  showToast(t('toast.exported'), 'ok');
+}
+
+async function handleImportFile(file) {
+  if (!file) return;
+  try {
+    const text = await file.text();
+    flushActiveSave();
+    const result = importLibrary(library, text, cfg, Date.now(), defaultSaveName);
+    if (!result.ok) {
+      showToast(t(IMPORT_ERROR_KEYS[result.code] || 'import.error.unknown'), 'error');
+      return;
+    }
+    saveState('import');
+    renderNotebook();
+    showToast(t('toast.imported', { count: result.added.length }), 'ok');
+  } catch {
+    showToast(t('import.error.read'), 'error');
+  } finally {
+    importFileEl.value = '';
+  }
+}
+
 function askResetCurrentDraft() {
   const entry = getActiveSave(library);
   openConfirm({
@@ -2121,6 +2172,12 @@ saveListEl.addEventListener('click', (event) => {
 });
 
 $('#new-save-btn').addEventListener('click', doCreateSave);
+exportBtn.addEventListener('click', exportNotebook);
+importBtn.addEventListener('click', () => importFileEl.click());
+importFileEl.addEventListener('change', () => {
+  const file = importFileEl.files && importFileEl.files[0];
+  if (file) handleImportFile(file);
+});
 shopHistoryToggleEl.addEventListener('click', () => {
   showGoneShop = !showGoneShop;
   renderCards();

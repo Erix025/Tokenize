@@ -92,6 +92,8 @@ export const MESSAGES_ZH = {
   'notebook.mark': '稿',
   'notebook.title': '草稿本',
   'notebook.newSave': '＋ 开一页新草稿',
+  'notebook.import': '导入草稿本',
+  'notebook.export': '导出草稿本',
   'notebook.reset': '清空当前草稿',
   'notebook.localStatus': '本地存档：自动保存在当前浏览器',
   'notebook.localStatusSaved': '本地存档：已自动保存 {time}',
@@ -150,6 +152,7 @@ export const MESSAGES_ZH = {
         <section>
           <h3>本地存档</h3>
           <p>草稿本里每一页是一份独立存档，可以新建、切换、改名、删除或清空。进度会自动保存在当前浏览器的本地存储里，刷新页面不会丢失；清除网站数据或换浏览器会丢失进度。</p>
+          <p>草稿本可以导出为 JSON 文件再导入：导入的每一页都会作为新草稿追加，不覆盖已有进度；损坏或版本不兼容的文件会给出提示。</p>
           <p>社区版不包含云端同步；想部署带云存档的版本，可以在自己的 fork 里自行添加。所有 Token 都是本地模拟产出，不连接真实模型或 API。</p>
         </section>
         <section>
@@ -294,6 +297,16 @@ export const MESSAGES_ZH = {
   'toast.created': '已新建「{name}」',
   'toast.deleted': '已删除「{name}」',
   'toast.reset': '当前草稿已清空',
+  'toast.exported': '已导出草稿本',
+  'toast.imported': '已导入 {count} 页草稿',
+  'import.error.invalidJson': '导入失败：文件不是有效的 JSON',
+  'import.error.unsupportedFormat': '导入失败：这不是 Tokenize 草稿本文件',
+  'import.error.unsupportedVersion': '导入失败：存档版本高于当前游戏版本，无法读取',
+  'import.error.empty': '导入失败：文件中没有任何草稿',
+  'import.error.noValidSaves': '导入失败：没有可读取的草稿数据',
+  'import.error.invalidFormat': '导入失败：草稿本格式不完整',
+  'import.error.read': '读取文件失败，请重试',
+  'import.error.unknown': '导入失败',
 
   'confirm.deleteTitle': '删除「{name}」？',
   'confirm.deleteLastDesc': '这是草稿本里最后一页，删除后会补上一页全新的空草稿。',

@@ -17,6 +17,10 @@ import {
   addSave,
   removeSave,
   renameSave,
+  exportLibrary,
+  importLibrary,
+  NOTEBOOK_EXPORT_FORMAT,
+  NOTEBOOK_EXPORT_VERSION,
 } from '../src/js/saves.js';
 
 test('草稿本：初始一页草稿、新建第二页、两页互不影响', () => {
@@ -181,4 +185,117 @@ test('草稿本：旧版单存档迁移为一页草稿', () => {
   assert.equal(libraryFromLegacy('{oops', DEFAULT_CONFIG, 0), null);
   assert.equal(libraryFromLegacy(null, DEFAULT_CONFIG, 0), null);
   assert.equal(libraryFromLegacy(JSON.stringify({ version: 999 }), DEFAULT_CONFIG, 0), null);
+});
+
+
+test('草稿本导入导出：多草稿往返保留进度，导入追加隔离且不切换当前页', () => {
+  const lib = createEmptyLibrary(DEFAULT_CONFIG, 1000);
+  const first = getActiveSave(lib);
+  claimFirstHands(first.state);
+  tick(first.state, 5);
+  first.state.cash = 42;
+  first.state.tokens = 77;
+  first.state.researchedIds.push('one-to-one');
+  first.state.socialTier = 2;
+  renameSave(lib, 'd1', '主线进度');
+  const second = addSave(lib, DEFAULT_CONFIG, 2000, '支线实验');
+  second.state.cash = 9;
+  tick(second.state, 1);
+  lib.activeId = 'd1';
+
+  const exportedRaw = exportLibrary(lib, 1700000000000);
+  const envelope = JSON.parse(exportedRaw);
+  assert.equal(envelope.format, NOTEBOOK_EXPORT_FORMAT);
+  assert.equal(envelope.formatVersion, NOTEBOOK_EXPORT_VERSION);
+  assert.equal(envelope.exportedAt, new Date(1700000000000).toISOString());
+  assert.equal(envelope.library.saves.length, 2);
+
+  // 导入到另一份已经有内容的草稿本：只追加，不覆盖，也不切换当前页
+  const target = createEmptyLibrary(DEFAULT_CONFIG, 3000);
+  const targetActive = getActiveSave(target);
+  targetActive.state.cash = 555;
+  const result = importLibrary(target, exportedRaw, DEFAULT_CONFIG, 4000);
+  assert.equal(result.ok, true);
+  assert.equal(result.added.length, 2);
+  assert.equal(target.saves.length, 3);
+  assert.equal(target.activeId, 'd1');
+  assert.equal(getActiveSave(target).state.cash, 555);
+  assert.equal(new Set(target.saves.map((save) => save.id)).size, 3);
+  assert.equal(result.added[0].name, '主线进度');
+  assert.equal(result.added[0].state.cash, 42);
+  assert.equal(result.added[0].state.tokens, 77);
+  assert.ok(result.added[0].state.researchedIds.includes('one-to-one'));
+  assert.equal(result.added[0].state.socialTier, 2);
+  assert.equal(result.added[1].name, '支线实验');
+  assert.equal(result.added[1].state.cash, 9);
+  assert.equal(result.added[1].state.firstHandsClaimed, false);
+  assert.equal(target.nextSeq, 4);
+
+  // 重复导入同一文件：再追加两份，id 不冲突，已有内容不受影响
+  const again = importLibrary(target, exportedRaw, DEFAULT_CONFIG, 5000);
+  assert.equal(again.ok, true);
+  assert.equal(again.added.length, 2);
+  assert.equal(target.saves.length, 5);
+  assert.equal(new Set(target.saves.map((save) => save.id)).size, 5);
+  assert.equal(getActiveSave(target).state.cash, 555);
+
+  // 导出 → 清洗往返后进度一致
+  const roundTrip = sanitizeLibrary(serializeLibrary(target), DEFAULT_CONFIG, 6000);
+  assert.equal(roundTrip.saves.length, 5);
+  assert.equal(roundTrip.saves.find((save) => save.name === '主线进度').state.cash, 42);
+});
+
+test('草稿本导入：兼容旧版单存档与裸 state，并迁移旧字段', () => {
+  const lib = createEmptyLibrary(DEFAULT_CONFIG, 0);
+
+  // 旧版单存档信封（含已失效的旧商品 id 和缺失的新字段）
+  const oldState = createInitialState(DEFAULT_CONFIG);
+  claimFirstHands(oldState);
+  oldState.cash = 18;
+  oldState.purchasedCounts.recruit = 2; // 旧字段
+  oldState.purchasedCounts.literacy = 3;
+  const legacyEnvelope = JSON.stringify({ version: 2, savedAt: 123, state: oldState });
+  const res = importLibrary(lib, legacyEnvelope, DEFAULT_CONFIG, 700);
+  assert.equal(res.ok, true);
+  assert.equal(res.added.length, 1);
+  assert.equal(res.added[0].state.cash, 18);
+  assert.equal(res.added[0].state.firstHandsClaimed, true);
+  assert.ok(Array.isArray(res.added[0].state.researchedIds));
+  assert.equal(res.added[0].state.socialTier, 1);
+
+  // 裸 state 对象
+  const bare = { firstHandsClaimed: true, tokens: 21, cash: 4, researchedIds: ['finger-counting'] };
+  const res2 = importLibrary(lib, JSON.stringify(bare), DEFAULT_CONFIG, 800, (n) => `Draft ${n}`);
+  assert.equal(res2.ok, true);
+  assert.equal(res2.added[0].state.tokens, 21);
+  assert.equal(res2.added[0].name, 'Draft 3');
+
+  // 原始草稿本 JSON（本地存储内容）也能导入
+  const rawLib = sanitizeLibrary(JSON.stringify({ version: 1, activeId: 'd1', nextSeq: 2, saves: [{ id: 'd1', name: '原始页', state: bare }] }), DEFAULT_CONFIG, 900);
+  const res3 = importLibrary(lib, JSON.stringify(rawLib), DEFAULT_CONFIG, 1000);
+  assert.equal(res3.ok, true);
+  assert.equal(res3.added[0].state.tokens, 21);
+});
+
+test('草稿本导入：损坏、未知格式、空内容与未来版本都有明确错误码', () => {
+  const lib = createEmptyLibrary(DEFAULT_CONFIG, 0);
+  const errors = (raw) => {
+    const res = importLibrary(lib, raw, DEFAULT_CONFIG, 1);
+    assert.equal(res.ok, false);
+    assert.equal(lib.saves.length, 1, '失败时不应改动草稿本');
+    return res.code;
+  };
+  assert.equal(errors('{oops'), 'invalid-json');
+  assert.equal(errors('null'), 'invalid-format');
+  assert.equal(errors('[]'), 'invalid-format');
+  assert.equal(errors(JSON.stringify({ hello: 'world' })), 'invalid-format');
+  assert.equal(errors(JSON.stringify({ format: 'other-app', formatVersion: 1 })), 'unsupported-format');
+  assert.equal(errors(JSON.stringify({ format: NOTEBOOK_EXPORT_FORMAT, formatVersion: 99, library: { saves: [] } })), 'unsupported-version');
+  assert.equal(errors(JSON.stringify({ format: NOTEBOOK_EXPORT_FORMAT, formatVersion: 1, library: { version: 99, saves: [] } })), 'unsupported-version');
+  assert.equal(errors(JSON.stringify({ version: 1, saves: [] })), 'empty');
+  assert.equal(errors(JSON.stringify({ version: 1, saves: [{ name: '坏页', state: 'garbage' }, null] })), 'no-valid-saves');
+  assert.equal(errors(JSON.stringify({ version: 999, savedAt: 1, state: { tokens: 1 } })), 'unsupported-version');
+  assert.equal(errors(JSON.stringify({ state: { version: 999, tokens: 1 } })), 'unsupported-version');
+  assert.equal(errors(JSON.stringify({ tokens: 1, version: 999 })), 'unsupported-version');
+  assert.equal(lib.nextSeq, 2);
 });
