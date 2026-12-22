@@ -3291,7 +3291,8 @@ body.fixed-shell .app {
 
 .app[data-view="research"] .view-research,
 .app[data-view="shop"] .view-shop,
-.app[data-view="notebook"] .view-notebook {
+.app[data-view="notebook"] .view-notebook,
+.app[data-view="notes"] .view-notes {
   display: block;
   animation: panelIn 0.22s ease-out;
 }
@@ -3766,7 +3767,8 @@ body.fixed-shell .app {
   .app[data-view="bench"] .view-bench,
   .app[data-view="research"] .view-research,
   .app[data-view="shop"] .view-shop,
-  .app[data-view="notebook"] .view-notebook {
+  .app[data-view="notebook"] .view-notebook,
+  .app[data-view="notes"] .view-notes {
     display: block;
     animation: none;
   }
